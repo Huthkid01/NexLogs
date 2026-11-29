@@ -122,29 +122,37 @@ Deno.serve(async (req) => {
     }
 
     const authHeader = req.headers.get('Authorization') || '';
+    if (!authHeader.toLowerCase().startsWith('bearer ')) {
+      return json(401, { error: 'Authentication required' });
+    }
+
     const supabase = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
     });
 
     const {
       data: { user },
+      error: userError,
     } = await supabase.auth.getUser();
 
-    let callerName = 'Guest';
-    let callerEmail = 'not signed in';
-    let callerId = 'guest';
-
-    if (user) {
-      callerId = user.id;
-      callerEmail = user.email || 'unknown';
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('full_name, email')
-        .eq('id', user.id)
-        .maybeSingle();
-      callerName = profile?.full_name?.trim() || user.user_metadata?.full_name || 'Customer';
-      if (profile?.email) callerEmail = profile.email;
+    if (userError || !user) {
+      return json(401, { error: 'Authentication required' });
     }
+
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('full_name, email, is_suspended')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (profile?.is_suspended) {
+      return json(403, { error: 'Account suspended' });
+    }
+
+    const callerId = user.id;
+    const callerEmail = profile?.email || user.email || 'unknown';
+    const callerName =
+      profile?.full_name?.trim() || user.user_metadata?.full_name || 'Customer';
 
     const roomName = `nexlogs-support-${crypto.randomUUID().slice(0, 8)}`;
     const room = await createDailyRoom(roomName);
