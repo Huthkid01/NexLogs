@@ -26,6 +26,7 @@ const productNavItems = [
   { href: '/admin/products', label: 'My Products', icon: Package },
   { href: '/admin/products/loggsplug', label: 'LOGGSPLUG Products', icon: Plug },
   { href: '/admin/products/featured', label: 'Featured Products', icon: Star },
+  { href: '/admin/supplier/loggsplug', label: 'LOGGSPLUG Sync', icon: Plug },
 ];
 
 const navItems = [
@@ -39,7 +40,6 @@ const navItems = [
   { href: '/admin/activity', label: 'Activity Logs', icon: Activity },
   { href: '/admin/slides', label: 'Slide Management', icon: Images },
   { href: '/admin/rdp', label: 'RDP Plans', icon: Monitor },
-  { href: '/admin/supplier/loggsplug', label: 'LOGGSPLUG Sync', icon: Plug },
   { href: '/admin/maintenance', label: 'Maintenance', icon: Wrench },
 ];
 
@@ -80,7 +80,8 @@ export function AdminLayout() {
   const smsPricingMenuActive = location.pathname.startsWith('/admin/sms-pricing');
   const [smsPricingMenuOpen, setSmsPricingMenuOpen] = useState(smsPricingMenuActive);
   const productsMenuActive = location.pathname === '/admin/products'
-    || location.pathname.startsWith('/admin/products/');
+    || location.pathname.startsWith('/admin/products/')
+    || location.pathname.startsWith('/admin/supplier/loggsplug');
   const [productsMenuOpen, setProductsMenuOpen] = useState(productsMenuActive);
   const usersMenuActive = location.pathname === '/admin/users'
     || location.pathname.startsWith('/admin/users/');
@@ -130,7 +131,7 @@ export function AdminLayout() {
 
   const updateProductsFlyoutPosition = (event: React.MouseEvent<HTMLElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    const estimatedFlyoutHeight = 120;
+    const estimatedFlyoutHeight = 180;
     const viewportPadding = 16;
     const nextTop = Math.max(
       viewportPadding,

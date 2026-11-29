@@ -139,17 +139,6 @@ export default function AdminDashboardPage() {
           <Button
             variant="outline"
             className={cn(
-              isDark ? 'border-red-500/30 bg-red-500/10 text-red-200 hover:bg-red-500/20' : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
-            )}
-            onClick={() => setClearOrdersOpen(true)}
-            disabled={!stats?.totalOrders}
-          >
-            <Trash2 className="h-4 w-4" />
-            Clear orders
-          </Button>
-          <Button
-            variant="outline"
-            className={cn(
               isDark ? 'border-[#22324a] bg-[#081624] text-slate-100 hover:bg-[#10213a]' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
             )}
             onClick={() => void handleRefresh()}
@@ -371,6 +360,38 @@ export default function AdminDashboardPage() {
               No stock-out products right now.
             </p>
           )}
+        </CardContent>
+      </Card>
+
+      <Card
+        className={cn(
+          'rounded-2xl',
+          isDark
+            ? 'border-red-500/20 bg-[#140b0f] text-slate-100'
+            : 'border-red-200 bg-red-50/60 text-slate-900',
+        )}
+      >
+        <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-semibold text-red-600 dark:text-red-300">Danger zone</h2>
+            <p className={cn('mt-1 text-sm', isDark ? 'text-slate-400' : 'text-slate-600')}>
+              Clear order history and reset dashboard revenue. Wallets and products are not affected.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            className={cn(
+              'shrink-0',
+              isDark
+                ? 'border-red-500/30 bg-red-500/10 text-red-200 hover:bg-red-500/20'
+                : 'border-red-200 bg-white text-red-700 hover:bg-red-100',
+            )}
+            onClick={() => setClearOrdersOpen(true)}
+            disabled={!stats?.totalOrders}
+          >
+            <Trash2 className="h-4 w-4" />
+            Clear orders
+          </Button>
         </CardContent>
       </Card>
 

@@ -70,23 +70,32 @@ function AdminContentEditor({ content, currentSection, setContent, resetContent 
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Site Content</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {currentMeta.description}
+    <div className="space-y-6 pb-24">
+      <div className="space-y-2">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#f26522]">
+          Site Content
+        </p>
+        <h1 className="text-2xl font-bold text-foreground">{currentMeta.title}</h1>
+        <p className="text-sm text-muted-foreground">
+          {currentMeta.description}
+        </p>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:px-8 lg:left-64">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            Editing <span className="font-medium text-foreground">{currentMeta.title}</span>
           </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Button variant="outline" onClick={resetChanges}>
-            <RotateCcw className="h-4 w-4 mr-2" />
-            Reset Defaults
-          </Button>
-          <Button onClick={saveChanges}>
-            <Save className="h-4 w-4 mr-2" />
-            Save Content
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="outline" onClick={resetChanges}>
+              <RotateCcw className="h-4 w-4 mr-2" />
+              Reset Defaults
+            </Button>
+            <Button className="bg-[#f26522] hover:bg-[#d94e0f]" onClick={saveChanges}>
+              <Save className="h-4 w-4 mr-2" />
+              Save Content
+            </Button>
+          </div>
         </div>
       </div>
 

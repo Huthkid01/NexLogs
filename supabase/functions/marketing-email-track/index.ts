@@ -1,20 +1,14 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { transparentGifResponse } from '../_shared/marketing-email-tracking.ts';
+import {
+  isSafeMarketingRedirect,
+  transparentGifResponse,
+} from '../_shared/marketing-email-tracking.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, baggage, sentry-trace, traceparent, tracestate',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
 };
-
-function isSafeRedirect(url: string) {
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -69,7 +63,7 @@ Deno.serve(async (req) => {
 
   if (action === 'click') {
     const destination = requestUrl.searchParams.get('url')?.trim() ?? '';
-    if (!isSafeRedirect(destination)) {
+    if (!isSafeMarketingRedirect(destination)) {
       return new Response('Invalid destination', { status: 400, headers: corsHeaders });
     }
 

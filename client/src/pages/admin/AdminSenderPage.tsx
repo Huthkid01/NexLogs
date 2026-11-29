@@ -103,8 +103,14 @@ export default function AdminSenderPage() {
   const htmlAbortRef = useRef<AbortController | null>(null);
   const [selectedSmtpAccountId, setSelectedSmtpAccountId] = useState(DEFAULT_MARKETING_SMTP_ID);
   const [activeSmtpAccount, setActiveSmtpAccount] = useState<MarketingSmtpAccount | null>(null);
+  const [senderTab, setSenderTab] = useState<'compose' | 'smtp' | 'performance'>('compose');
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+  const senderTabs = [
+    { id: 'compose' as const, label: 'Compose' },
+    { id: 'smtp' as const, label: 'SMTP accounts' },
+    { id: 'performance' as const, label: 'Performance & history' },
+  ];
 
   const fromName = activeSmtpAccount?.from_name || 'Nexlogs';
   const fromAddress = activeSmtpAccount?.from_address || 'support@nexlogs.site';
@@ -481,7 +487,7 @@ export default function AdminSenderPage() {
   };
 
   return (
-    <div className={cn('space-y-8', isDark ? 'text-slate-100' : 'text-slate-900')}>
+    <div className={cn('space-y-6', isDark ? 'text-slate-100' : 'text-slate-900')}>
       <div className="space-y-2">
         <h1 className="admin-heading text-3xl font-semibold sm:text-4xl">Email Sender</h1>
         <p className={cn('max-w-2xl text-sm leading-relaxed', adminMutedTextClass(isDark))}>
@@ -489,20 +495,53 @@ export default function AdminSenderPage() {
         </p>
       </div>
 
-      <MarketingSmtpManager
-        selectedSmtpAccountId={selectedSmtpAccountId}
-        onSelectedSmtpAccountIdChange={setSelectedSmtpAccountId}
-        onActiveAccountChange={setActiveSmtpAccount}
-      />
+      <div className="flex flex-wrap gap-2">
+        {senderTabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setSenderTab(tab.id)}
+            className={cn(
+              'rounded-xl px-3.5 py-2 text-sm font-medium transition-colors',
+              senderTab === tab.id
+                ? isDark
+                  ? 'bg-[#2d1a0f] text-orange-100'
+                  : 'bg-[#fff3eb] text-[#f26522]'
+                : isDark
+                  ? 'text-slate-400 hover:bg-[#0d1b2d] hover:text-orange-100'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-[#f26522]',
+            )}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
+      {senderTab === 'smtp' ? (
+        <MarketingSmtpManager
+          selectedSmtpAccountId={selectedSmtpAccountId}
+          onSelectedSmtpAccountIdChange={setSelectedSmtpAccountId}
+          onActiveAccountChange={setActiveSmtpAccount}
+        />
+      ) : null}
+
+      {senderTab === 'compose' ? (
       <section className="space-y-3">
         <div className="flex items-end justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold tracking-tight">Compose</h2>
             <p className={cn('mt-0.5 text-sm', adminMutedTextClass(isDark))}>
-              Open a composer to write, preview, and send.
+              Open a composer to write, preview, and send. SMTP is managed in the SMTP accounts tab.
             </p>
           </div>
+        </div>
+        {/* Keep SMTP manager mounted so the active from-address stays available while composing. */}
+        <div className="hidden">
+          <MarketingSmtpManager
+            selectedSmtpAccountId={selectedSmtpAccountId}
+            onSelectedSmtpAccountIdChange={setSelectedSmtpAccountId}
+            onActiveAccountChange={setActiveSmtpAccount}
+          />
         </div>
         <div className="grid gap-3 lg:grid-cols-2">
           <BroadcastComposer
@@ -558,7 +597,10 @@ export default function AdminSenderPage() {
           />
         </div>
       </section>
+      ) : null}
 
+      {senderTab === 'performance' ? (
+      <>
       <section className="space-y-3">
         <div>
           <h2 className="text-base font-semibold tracking-tight">Performance</h2>
@@ -661,6 +703,8 @@ export default function AdminSenderPage() {
         </Card>
         </div>
       </section>
+      </>
+      ) : null}
 
       <BroadcastPreviewModal
         open={!!historyPreview}

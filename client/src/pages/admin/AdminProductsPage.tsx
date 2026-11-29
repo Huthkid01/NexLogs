@@ -272,6 +272,7 @@ export default function AdminProductsPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [featuredFilter, setFeaturedFilter] = useState<FeaturedFilter>('all');
   const [stockFilter, setStockFilter] = useState<StockFilter>('all');
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -718,38 +719,51 @@ export default function AdminProductsPage() {
                 </select>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(2,minmax(0,1fr))_auto]">
-                <select
-                  value={stockFilter}
-                  onChange={(event) => setStockFilter(event.target.value as StockFilter)}
-                  className={filterSelectClass}
-                  aria-label="Filter by stock level"
-                >
-                  <option value="all">All Stock Levels</option>
-                  <option value="in_stock">In stock</option>
-                  <option value="low">Low stock (1–5)</option>
-                  <option value="out">Out of stock</option>
-                </select>
-                <select
-                  value={featuredFilter}
-                  onChange={(event) => setFeaturedFilter(event.target.value as FeaturedFilter)}
-                  className={filterSelectClass}
-                  aria-label="Filter by featured"
-                >
-                  <option value="all">All Featured</option>
-                  <option value="featured">Featured only</option>
-                  <option value="not_featured">Not featured</option>
-                </select>
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"
-                  className={cn('w-full xl:w-auto', adminOutlineButtonClass(isDark))}
+                  className={cn(adminOutlineButtonClass(isDark))}
+                  onClick={() => setShowMoreFilters((current) => !current)}
+                >
+                  {showMoreFilters ? 'Hide extra filters' : 'More filters'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={cn(adminOutlineButtonClass(isDark))}
                   onClick={clearFilters}
                   disabled={!hasActiveFilters}
                 >
                   Clear All
                 </Button>
               </div>
+
+              {showMoreFilters ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <select
+                    value={stockFilter}
+                    onChange={(event) => setStockFilter(event.target.value as StockFilter)}
+                    className={filterSelectClass}
+                    aria-label="Filter by stock level"
+                  >
+                    <option value="all">All Stock Levels</option>
+                    <option value="in_stock">In stock</option>
+                    <option value="low">Low stock (1–5)</option>
+                    <option value="out">Out of stock</option>
+                  </select>
+                  <select
+                    value={featuredFilter}
+                    onChange={(event) => setFeaturedFilter(event.target.value as FeaturedFilter)}
+                    className={filterSelectClass}
+                    aria-label="Filter by featured"
+                  >
+                    <option value="all">All Featured</option>
+                    <option value="featured">Featured only</option>
+                    <option value="not_featured">Not featured</option>
+                  </select>
+                </div>
+              ) : null}
             </div>
 
             <AdminScrollTable

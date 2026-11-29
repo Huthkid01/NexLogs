@@ -17,12 +17,39 @@ export function shouldSkipTrackedLink(url: string) {
   );
 }
 
+/** Only rewrite first-party / trusted links so click tracking cannot open-redirect to arbitrary hosts. */
+export function isTrackableMarketingHost(hostname: string) {
+  const host = hostname.trim().toLowerCase().replace(/\.$/, '');
+  if (!host) return false;
+  if (host === 'localhost' || host === '127.0.0.1') return true;
+  if (host === 'nexlogs.site' || host.endsWith('.nexlogs.site')) return true;
+  if (host === 'telegram.me' || host === 'www.telegram.me' || host === 't.me') return true;
+  return false;
+}
+
+export function isSafeMarketingRedirect(url: string) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.username || parsed.password) return false;
+    if (parsed.protocol === 'https:') {
+      return isTrackableMarketingHost(parsed.hostname);
+    }
+    if (parsed.protocol === 'http:') {
+      return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export function applyEmailTracking(html: string, trackBaseUrl: string, trackingToken: string) {
   const base = trackBaseUrl.replace(/\/$/, '');
   const token = encodeURIComponent(trackingToken);
 
   const withTrackedLinks = html.replace(/href="(https?:\/\/[^"#]+)"/gi, (match, url: string) => {
     if (shouldSkipTrackedLink(url)) return match;
+    if (!isSafeMarketingRedirect(url)) return match;
     const tracked = `${base}?action=click&token=${token}&url=${encodeURIComponent(url)}`;
     return `href="${tracked}"`;
   });

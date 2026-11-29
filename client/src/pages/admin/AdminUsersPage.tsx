@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Eye, Globe2, MapPin, Search, Trash2, Users, UserCheck } from 'lucide-react';
+import { Activity, Eye, Globe2, MapPin, Search, Trash2, Users, UserCheck } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -150,7 +151,7 @@ export default function AdminUsersPage() {
 
   const tabs: Array<{ id: UsersTab; label: string }> = [
     { id: 'registered', label: 'Registered Users' },
-    { id: 'active', label: 'Active Visitors' },
+    { id: 'active', label: 'On site now' },
     { id: 'visits', label: 'Recent Visits' },
   ];
 
@@ -162,11 +163,19 @@ export default function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <h1 className="text-xl sm:text-2xl font-bold">Users & Visitors</h1>
-        <p className="text-sm text-muted-foreground">
-          Manage registered accounts and monitor homepage/marketplace visits (guests and registered users).
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-2">
+          <h1 className="text-xl sm:text-2xl font-bold">Users & Visitors</h1>
+          <p className="text-sm text-muted-foreground">
+            Manage accounts here. For weekly and monthly active users, open Active Users.
+          </p>
+        </div>
+        <Button asChild variant="outline" size="sm" className="shrink-0">
+          <Link to="/admin/users/active">
+            <Activity className="h-4 w-4" />
+            Weekly / monthly active
+          </Link>
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

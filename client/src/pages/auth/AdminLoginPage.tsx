@@ -5,7 +5,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   BarChart3,
-  Building2,
   Lock,
   LogIn,
   Mail,
@@ -29,7 +28,6 @@ import { cn } from '@/lib/utils';
 const adminLoginSchema = z.object({
   email: z.string().email('Invalid email'),
   password: z.string().min(1, 'Password is required'),
-  department: z.string().optional(),
   rememberDevice: z.boolean().optional(),
 });
 
@@ -38,16 +36,6 @@ type AdminLoginForm = z.infer<typeof adminLoginSchema>;
 type AdminLoginLocationState = {
   from?: { pathname?: string };
 };
-
-const adminDepartments = [
-  'IT Department',
-  'Director',
-  'Sales Department',
-  'Human Resources',
-  'Manager',
-  'Warehouse',
-  'Accounting',
-] as const;
 
 const portalHighlights = [
   { label: 'Orders & Stock', icon: Wallet },
@@ -226,31 +214,6 @@ export default function AdminLoginPage() {
                     placeholder="Enter your password"
                     {...register('password')}
                   />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="admin-department"
-                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-slate-500"
-                >
-                  Department
-                </label>
-                <div className="relative">
-                  <Building2 className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <select
-                    id="admin-department"
-                    className="flex h-11 w-full appearance-none rounded-lg border border-slate-200 bg-white pl-10 pr-10 text-sm text-slate-900 outline-none transition-colors focus:ring-2 focus:ring-[#f26522]"
-                    defaultValue=""
-                    {...register('department')}
-                  >
-                    <option value="">Select your department</option>
-                    {adminDepartments.map((department) => (
-                      <option key={department} value={department}>
-                        {department}
-                      </option>
-                    ))}
-                  </select>
                 </div>
               </div>
 
