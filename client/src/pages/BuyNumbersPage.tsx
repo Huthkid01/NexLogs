@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Copy,
   Globe,
+  Headphones,
   Loader2,
   Package,
   RefreshCw,
@@ -20,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFormatDisplayPrice } from '@/hooks/useFormatDisplayPrice';
 import { useModalLock } from '@/hooks/useModalLock';
+import { useSiteContent } from '@/hooks/useSiteContent';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { CACHE_TIMES } from '@/lib/query-cache';
 import { cn } from '@/lib/utils';
@@ -42,6 +44,9 @@ import {
   type SmsPoolPriceOptionRow,
   type SmsPoolService,
 } from '@/services/sms-number.service';
+
+/** Temporary: hide SMS purchase UI while verification numbers are unavailable. */
+const SMS_VERIFICATION_TEMPORARILY_UNAVAILABLE = true;
 
 const POPULAR_SERVICE_NAMES = [
   'kakaotalk',
@@ -435,7 +440,66 @@ function isAvailabilityErrorMessage(message: string) {
     || normalized.includes('try another');
 }
 
-export default function BuyNumbersPage() {
+function BuyNumbersUnavailableNotice() {
+  const { content } = useSiteContent();
+  const telegramHref =
+    content.support.channels.find((channel) => channel.title.toLowerCase() === 'telegram')?.href
+    ?? content.footer.socialLinks.find((link) => link.label.toLowerCase() === 'telegram')?.href
+    ?? 'https://telegram.me/nexlogs';
+  const whatsappHref =
+    content.footer.socialLinks.find((link) => link.label.toLowerCase() === 'whatsapp')?.href
+    ?? 'https://wa.me/15855938030';
+  const emailHref =
+    content.support.channels.find((channel) => channel.title.toLowerCase() === 'email')?.href
+    ?? 'mailto:support@nexlogs.site';
+
+  return (
+    <div className="bg-gray-50 dark:bg-dm-bg min-h-full">
+      <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-xl flex-col justify-center px-4 py-12 sm:px-6">
+        <section className="w-full rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm dark:border-dm-border dark:bg-dm-surface sm:p-8">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#fff3eb] text-[#f26522]">
+            <Smartphone className="h-7 w-7" aria-hidden />
+          </span>
+          <h1 className="mt-5 text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
+            SMS verification is being updated
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+            We are working on SMS verification right now. It will be back soon. If you need any number,
+            contact support and we will help you.
+          </p>
+
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <Button asChild className="bg-[#f26522] hover:bg-[#d94e0f]">
+              <a href={telegramHref} target="_blank" rel="noreferrer">
+                <Headphones className="h-4 w-4" />
+                Contact on Telegram
+              </a>
+            </Button>
+            <Button asChild variant="outline">
+              <a href={whatsappHref} target="_blank" rel="noreferrer">
+                Message on WhatsApp
+              </a>
+            </Button>
+          </div>
+
+          <div className="mt-4 flex flex-col items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+            <a href={emailHref} className="font-medium text-[#f26522] hover:underline">
+              Or email support
+            </a>
+            <Link to="/support" className="hover:text-[#f26522] hover:underline">
+              Open Support page
+            </Link>
+            <Link to="/marketplace" className="hover:text-[#f26522] hover:underline">
+              Back to marketplace
+            </Link>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function BuyNumbersPageContent() {
   const navigate = useNavigate();
   const { providerId } = useParams<{ providerId?: SmsProviderId }>();
   const queryClient = useQueryClient();
@@ -1848,4 +1912,11 @@ export default function BuyNumbersPage() {
       )}
     </div>
   );
+}
+
+export default function BuyNumbersPage() {
+  if (SMS_VERIFICATION_TEMPORARILY_UNAVAILABLE) {
+    return <BuyNumbersUnavailableNotice />;
+  }
+  return <BuyNumbersPageContent />;
 }
