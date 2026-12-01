@@ -34,11 +34,12 @@ export function NexLogsLogo({
     <img
       src={src}
       alt={alt}
-      // Christmas PNG includes a hat; scale up slightly so the wordmark matches the original SVG size.
       className={cn(
         'w-auto shrink-0',
-        useChristmas && 'origin-left scale-[1.22]',
         className,
+        // Christmas PNG needs a larger mobile height so the wordmark matches the original SVG.
+        // Place after `className` so these win over header `h-7` / `h-8` utilities.
+        useChristmas && '!h-11 sm:!h-12',
       )}
       decoding="async"
     />
