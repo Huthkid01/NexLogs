@@ -1,7 +1,10 @@
-import { Megaphone, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Sparkles, X } from 'lucide-react';
 import { NexLogsLogo } from '@/components/common/NexLogsLogo';
 import { useModalLock } from '@/hooks/useModalLock';
 import { LOGIN_ANNOUNCEMENT } from '@/lib/login-announcement';
+
+const isExternalCta = /^https?:\/\//i.test(LOGIN_ANNOUNCEMENT.ctaHref);
 
 interface LoginAnnouncementModalProps {
   open: boolean;
@@ -41,7 +44,7 @@ export function LoginAnnouncementModal({ open, onClose }: LoginAnnouncementModal
           <div className="flex flex-col items-center text-center">
             <NexLogsLogo className="h-9" />
             <div className="mt-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#fff0e8] text-[#f26522] dark:bg-[#f26522]/15">
-              <Megaphone className="h-6 w-6" />
+              <Sparkles className="h-6 w-6" />
             </div>
             <h2
               id="login-announcement-title"
@@ -56,15 +59,25 @@ export function LoginAnnouncementModal({ open, onClose }: LoginAnnouncementModal
         </div>
 
         <div className="space-y-3 px-6 py-5">
-          <a
-            href={LOGIN_ANNOUNCEMENT.ctaHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={onClose}
-            className="flex w-full items-center justify-center rounded-xl bg-[#f26522] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#d94e0f]"
-          >
-            {LOGIN_ANNOUNCEMENT.ctaLabel}
-          </a>
+          {isExternalCta ? (
+            <a
+              href={LOGIN_ANNOUNCEMENT.ctaHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onClose}
+              className="flex w-full items-center justify-center rounded-xl bg-[#f26522] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#d94e0f]"
+            >
+              {LOGIN_ANNOUNCEMENT.ctaLabel}
+            </a>
+          ) : (
+            <Link
+              to={LOGIN_ANNOUNCEMENT.ctaHref}
+              onClick={onClose}
+              className="flex w-full items-center justify-center rounded-xl bg-[#f26522] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#d94e0f]"
+            >
+              {LOGIN_ANNOUNCEMENT.ctaLabel}
+            </Link>
+          )}
           <button
             type="button"
             onClick={onClose}

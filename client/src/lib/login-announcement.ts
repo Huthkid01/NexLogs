@@ -1,5 +1,3 @@
-import { DEFAULT_TELEGRAM_SUPPORT_URL } from '@/lib/telegram-url';
-
 /** Shown once per login session (cleared on logout). */
 const SESSION_KEY = 'nexlogs-login-announcement-seen';
 
@@ -38,8 +36,8 @@ export function clearLoginAnnouncementForUser(userId?: string | null) {
 }
 
 export const LOGIN_ANNOUNCEMENT = {
-  title: 'Welcome back to Nexlogs',
-  body: 'Want to own a website like Nexlogs where you can sell logs and verification numbers? Get started from 100K — tap below to chat with support.',
-  ctaLabel: 'Chat on Telegram',
-  ctaHref: DEFAULT_TELEGRAM_SUPPORT_URL,
+  title: 'Happy new month',
+  body: 'Welcome to December — Merry Christmas in advance. Grab your social logs on Nexlogs and bag out this month.',
+  ctaLabel: 'Browse marketplace',
+  ctaHref: '/marketplace',
 } as const;

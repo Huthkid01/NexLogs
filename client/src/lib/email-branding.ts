@@ -1,10 +1,18 @@
 import { APP_NAME, APP_URL } from '@/constants';
+import {
+  isChristmasLogoSeason,
+  NEXLOGS_LOGO_CHRISTMAS_SRC,
+} from '@/lib/seasonal-logo';
 
 export const EMAIL_LOGO_PATH = '/images/nexlogs-logo.svg';
 export const EMAIL_ICON_PATH = '/images/nexlogs-icon.svg';
 
-export function getEmailLogoUrl(appUrl = APP_URL.replace(/\/$/, '')) {
-  return `${appUrl.replace(/\/$/, '')}${EMAIL_LOGO_PATH}`;
+export function getSeasonalEmailLogoPath(now: Date = new Date()) {
+  return isChristmasLogoSeason(now) ? NEXLOGS_LOGO_CHRISTMAS_SRC : EMAIL_LOGO_PATH;
+}
+
+export function getEmailLogoUrl(appUrl = APP_URL.replace(/\/$/, ''), now: Date = new Date()) {
+  return `${appUrl.replace(/\/$/, '')}${getSeasonalEmailLogoPath(now)}`;
 }
 
 export function getEmailIconUrl(appUrl = APP_URL.replace(/\/$/, '')) {
@@ -43,7 +51,11 @@ export function buildEmailHeroRow(title: string) {
 }
 
 export function htmlContainsEmailLogo(html: string) {
-  return html.includes(EMAIL_LOGO_PATH) || html.includes(EMAIL_ICON_PATH);
+  return (
+    html.includes(EMAIL_LOGO_PATH) ||
+    html.includes(EMAIL_ICON_PATH) ||
+    html.includes(NEXLOGS_LOGO_CHRISTMAS_SRC)
+  );
 }
 
 export function prependEmailLogoIfMissing(html: string, appUrl: string, appName: string = APP_NAME) {

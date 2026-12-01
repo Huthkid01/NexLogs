@@ -25,6 +25,24 @@ export const BROADCAST_MESSAGE_TEMPLATE_CATEGORIES: {
 
 export const BROADCAST_MESSAGE_TEMPLATES: BroadcastMessageTemplate[] = [
   {
+    id: 'happy-december-christmas-2026',
+    name: 'Happy December + Merry Christmas (inbox-friendly)',
+    category: 'new-month',
+    description:
+      'December greeting with Merry Christmas in advance and a soft note to get social logs on Nexlogs. Plain copy for Primary inbox — send via Product Announcement.',
+    subject: `Happy December and Merry Christmas in advance from ${APP_NAME}`,
+    inboxFriendly: true,
+    requiresProducts: false,
+    message: `Happy new month — welcome to December. Merry Christmas in advance.
+
+We hope this month is calm, fruitful, and kind to your plans. If you want to bag out this December, get the social logs and accounts you need from ${APP_NAME} while they are available.
+
+Browse the marketplace below, add wallet funds if your balance is low, and your details will appear in My Purchases after checkout.
+
+Thank you for being with ${APP_NAME}. Wishing you a strong December and a joyful Christmas season.
+Team ${APP_NAME}`,
+  },
+  {
     id: 'happy-october-independence-2026',
     name: 'Happy New Month + Independence Day (inbox-friendly)',
     category: 'new-month',

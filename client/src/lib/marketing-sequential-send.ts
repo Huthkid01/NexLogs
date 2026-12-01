@@ -1,3 +1,5 @@
+import { supabase } from '@/lib/supabase';
+import { touchSessionActivity } from '@/lib/session-idle';
 import type { MarketingSendProgressItem, MarketingSendRecipient } from '@/lib/marketing-send-recipients';
 
 /** Send this many emails, then pause before the next batch. */
@@ -41,31 +43,92 @@ export class EmailSendCancelledError extends Error {
   }
 }
 
-function sleep(ms: number, signal?: AbortSignal) {
+function assertNotCancelled(signal?: AbortSignal) {
+  if (signal?.aborted) {
+    throw new EmailSendCancelledError();
+  }
+}
+
+function localTick(ms: number, signal?: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     if (signal?.aborted) {
       reject(new EmailSendCancelledError());
       return;
     }
-
     const timer = window.setTimeout(() => {
       signal?.removeEventListener('abort', onAbort);
       resolve();
     }, ms);
-
     const onAbort = () => {
       window.clearTimeout(timer);
       signal?.removeEventListener('abort', onAbort);
       reject(new EmailSendCancelledError());
     };
-
     signal?.addEventListener('abort', onAbort, { once: true });
   });
 }
 
-function assertNotCancelled(signal?: AbortSignal) {
-  if (signal?.aborted) {
-    throw new EmailSendCancelledError();
+/**
+ * Delay that keeps working when the Nexlogs tab is in the background.
+ * Browser setTimeout is throttled off-tab; awaiting an edge function is not.
+ */
+async function sleep(
+  ms: number,
+  signal?: AbortSignal,
+  onTick?: (secondsLeft: number) => void,
+) {
+  if (ms <= 0) return;
+  assertNotCancelled(signal);
+  touchSessionActivity();
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session) {
+    throw new Error('Your session expired. Log in again and retry.');
+  }
+
+  const startedAt = Date.now();
+  let settled = false;
+  let invokeError: unknown = null;
+
+  const pacePromise = supabase.functions
+    .invoke('marketing-send-pace', { body: { ms } })
+    .then((result) => {
+      settled = true;
+      if (result.error || !result.data?.ok) {
+        invokeError = result.error ?? new Error('Pace wait failed');
+      }
+    })
+    .catch((error) => {
+      settled = true;
+      invokeError = error;
+    });
+
+  while (!settled) {
+    assertNotCancelled(signal);
+    const remaining = Math.max(0, ms - (Date.now() - startedAt));
+    onTick?.(Math.max(1, Math.ceil(remaining / 1000)));
+    touchSessionActivity();
+
+    if (remaining <= 0) {
+      // Server should finish shortly; don't spin.
+      await Promise.race([pacePromise, localTick(250, signal)]);
+      continue;
+    }
+
+    await Promise.race([
+      pacePromise,
+      localTick(Math.min(1000, remaining), signal),
+    ]);
+  }
+
+  assertNotCancelled(signal);
+
+  if (invokeError) {
+    // Fallback if pace function is missing/undeployed: finish remaining wait locally.
+    const remaining = Math.max(0, ms - (Date.now() - startedAt));
+    if (remaining > 0) {
+      await localTick(remaining, signal);
+    }
   }
 }
 
@@ -108,6 +171,7 @@ export async function runSequentialEmailSend<TPayload>(options: {
     currentEmail: string | null,
     info: SequentialSendProgressInfo,
   ) => {
+    touchSessionActivity();
     onProgress(
       items.map((item) => ({ ...item })),
       currentEmail,
@@ -131,10 +195,7 @@ export async function runSequentialEmailSend<TPayload>(options: {
 
       // After every full batch, pause before starting the next batch.
       if (index > 0 && indexInBatch === 0 && batchPauseMs > 0) {
-        let remaining = batchPauseMs;
-        while (remaining > 0) {
-          assertNotCancelled(signal);
-          const pauseSecondsLeft = Math.ceil(remaining / 1000);
+        await sleep(batchPauseMs, signal, (pauseSecondsLeft) => {
           publish(null, {
             mode: 'pausing',
             pauseSecondsLeft,
@@ -142,10 +203,7 @@ export async function runSequentialEmailSend<TPayload>(options: {
             totalBatches,
             sentInBatch: 0,
           });
-          const step = Math.min(1000, remaining);
-          await sleep(step, signal);
-          remaining -= step;
-        }
+        });
       }
 
       assertNotCancelled(signal);
@@ -189,7 +247,6 @@ export async function runSequentialEmailSend<TPayload>(options: {
     return { sentCount, failedCount, failures, cancelled: false };
   } catch (error) {
     if (error instanceof EmailSendCancelledError || signal?.aborted) {
-      // Reset any in-flight row back to pending if cancel hit mid-request.
       for (let i = 0; i < items.length; i += 1) {
         if (items[i].status === 'sending') {
           items[i] = { ...items[i], status: 'pending', error: undefined };

@@ -19,7 +19,9 @@ coverage/
 .idea/
 client/dist/
 .supabase-home/
+.supabase-access-token
 supabase/.temp/
 supabase/.env.local
+supabase/.env
 supabase/setup/*_ready.sql
 supabase/setup/*.local.sql

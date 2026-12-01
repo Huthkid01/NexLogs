@@ -588,6 +588,38 @@ export const HTML_CAMPAIGN_TEMPLATES: HtmlCampaignTemplate[] = [
     }),
   },
   {
+    id: 'account-december-christmas-inbox',
+    name: 'Happy December + Merry Christmas (inbox-friendly)',
+    category: 'account',
+    description:
+      'December greeting with Merry Christmas in advance and a soft nudge to get social logs on Nexlogs. Plain Primary-inbox layout — no banners or hard sell.',
+    defaultSubject: `Happy December and Merry Christmas in advance from ${APP_NAME}`,
+    html: buildInboxFriendlyEmailHtml({
+      title: 'Happy December',
+      preheader: `Happy new month and Merry Christmas in advance from ${APP_NAME}. Get the social logs you need for December.`,
+      bodyHtml: `
+              <p style="margin:0 0 16px;font-size:16px;line-height:1.7;">Hello {{name}},</p>
+              <p style="margin:0 0 16px;font-size:16px;line-height:1.7;">
+                Happy new month — welcome to <strong>December</strong>. Merry Christmas in advance.
+              </p>
+              <p style="margin:0 0 16px;font-size:16px;line-height:1.7;">
+                We hope this month is calm, fruitful, and kind to your plans. If you want to bag out this December, get the social logs and accounts you need from <strong>${APP_NAME}</strong> while they are available.
+              </p>
+              <p style="margin:0 0 16px;font-size:16px;line-height:1.7;">
+                Sign in, add wallet funds if your balance is low, then choose what you need from the marketplace. Your details will appear under <strong>My Purchases</strong> after checkout.
+              </p>
+              <p style="margin:0 0 16px;font-size:16px;line-height:1.7;">
+                Thank you for being with ${APP_NAME}. Wishing you a strong December and a joyful Christmas season.
+              </p>
+              <p style="margin:0;font-size:15px;line-height:1.7;color:#4b5563;">
+                Warm regards,<br/>
+                <strong style="color:#111827;">Team ${APP_NAME}</strong>
+              </p>`,
+      linkLabel: `Open your ${APP_NAME} account`,
+      linkUrl: `${appUrl}/marketplace`,
+    }),
+  },
+  {
     id: 'account-october-independence-inbox',
     name: 'Happy New Month + Independence Day (inbox-friendly)',
     category: 'account',

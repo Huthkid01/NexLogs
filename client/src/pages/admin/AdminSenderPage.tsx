@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BroadcastRecipientSelection } from '@/components/admin/BroadcastRecipientPicker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { History, Mail } from 'lucide-react';
@@ -114,6 +114,43 @@ export default function AdminSenderPage() {
 
   const fromName = activeSmtpAccount?.from_name || 'Nexlogs';
   const fromAddress = activeSmtpAccount?.from_address || 'support@nexlogs.site';
+  const isCampaignSending = sendPhase === 'sending' || htmlSendPhase === 'sending';
+
+  // Keep campaigns moving if the admin switches tabs, and warn before closing the window.
+  useEffect(() => {
+    if (!isCampaignSending) return;
+
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+
+    let wakeLock: WakeLockSentinel | null = null;
+    const requestWakeLock = async () => {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch {
+        // Wake Lock is optional (unsupported / permission denied).
+      }
+    };
+    void requestWakeLock();
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void requestWakeLock();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('visibilitychange', onVisibility);
+      void wakeLock?.release().catch(() => undefined);
+    };
+  }, [isCampaignSending]);
 
   const { data: products, isLoading: productsLoading } = useQuery({
     queryKey: ['admin-products'],

@@ -4,6 +4,7 @@ import { useTheme } from '@/hooks/useTheme';
 import type { MarketingSendProgressItem } from '@/lib/marketing-send-recipients';
 import {
   EMAIL_SEND_BATCH_PAUSE_MS,
+  EMAIL_SEND_BATCH_SIZE,
   emailSendPacingSummary,
   type SequentialSendProgressInfo,
 } from '@/lib/marketing-sequential-send';
@@ -105,6 +106,7 @@ export function BroadcastSendFlowModal({
                 </p>
                 <p className={cn('mt-3 text-xs leading-5', adminMutedTextClass(isDark))}>
                   Emails are sent one by one like a person: {emailSendPacingSummary()}. This reduces spam risk and improves inbox placement.
+                  You can switch to another browser tab while sending — keep this browser window open (do not close the tab).
                 </p>
               </div>
               <button type="button" onClick={onClose} className={adminIconButtonClass(isDark)} aria-label="Close">
@@ -136,9 +138,13 @@ export function BroadcastSendFlowModal({
                 {finishedCount} of {totalRecipients} complete
                 {batchLabel ? ` · ${batchLabel}` : ''}
               </p>
+              <p className={cn('mt-1 text-xs', adminMutedTextClass(isDark))}>
+                Sending continues if you leave this tab — keep the browser window open.
+              </p>
               {isPausing ? (
                 <p className="mt-2 text-sm font-medium text-[#f26522]">
-                  Waiting {sendInfo?.pauseSecondsLeft ?? 8}s, then sending the next 10…
+                  Waiting {sendInfo?.pauseSecondsLeft ?? Math.round(EMAIL_SEND_BATCH_PAUSE_MS / 1000)}s, then
+                  sending the next {EMAIL_SEND_BATCH_SIZE}…
                 </p>
               ) : activeItem || currentSendEmail ? (
                 <p className={cn('mt-2 truncate text-sm', adminMutedTextClass(isDark))}>
