@@ -70,7 +70,7 @@ export function BroadcastTemplatePickerModal({
 
         <div
           className={cn(
-            'flex gap-1 overflow-x-auto border-b px-5 sm:px-6',
+            'flex gap-2 overflow-x-auto border-b px-5 py-3 sm:px-6',
             isDark ? 'border-[#18263b]' : 'border-slate-200',
           )}
         >
@@ -82,12 +82,12 @@ export function BroadcastTemplatePickerModal({
                 type="button"
                 onClick={() => setActiveCategory(category.id)}
                 className={cn(
-                  '-mb-px shrink-0 border-b-2 px-3.5 py-2.5 text-sm font-medium transition',
+                  'shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition',
                   active
-                    ? 'border-[#f26522] text-[#f26522]'
+                    ? 'bg-[#f26522] text-white shadow-sm shadow-orange-500/20'
                     : isDark
-                      ? 'border-transparent text-slate-400 hover:text-slate-200'
-                      : 'border-transparent text-slate-500 hover:text-slate-800',
+                      ? 'bg-[#0b1628] text-slate-300 hover:bg-[#132038] hover:text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900',
                 )}
               >
                 {category.label}
@@ -133,12 +133,12 @@ function TemplateCard({
       type="button"
       onClick={onSelect}
       className={cn(
-        'flex w-full items-start gap-3 rounded-2xl border px-4 py-3.5 text-left transition',
+        'flex w-full items-start gap-3 rounded-2xl px-4 py-3.5 text-left transition',
         selected
-          ? 'border-[#f26522]/50 bg-orange-50/80 dark:border-[#f26522]/40 dark:bg-[#1a1208]'
+          ? 'border-2 border-[#f26522] bg-orange-50/80 dark:bg-[#1a1208]'
           : isDark
-            ? 'border-[#22324a] bg-[#06111f] hover:border-[#f26522]/35'
-            : 'border-slate-200 bg-white hover:border-[#f26522]/40 hover:shadow-sm',
+            ? 'border border-[#22324a] bg-[#06111f] hover:border-[#f26522]/35'
+            : 'border border-slate-200 bg-white hover:border-[#f26522]/40 hover:shadow-sm',
       )}
     >
       <div
