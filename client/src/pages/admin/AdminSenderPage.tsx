@@ -96,6 +96,8 @@ export default function AdminSenderPage() {
   const [htmlSendInfo, setHtmlSendInfo] = useState<SequentialSendProgressInfo | null>(null);
   const [htmlHistoryPreview, setHtmlHistoryPreview] = useState<EmailCampaignRecord | null>(null);
   const [htmlRetrying, setHtmlRetrying] = useState(false);
+  /** When set, the send modal counts only this many people (used for Retry remaining). */
+  const [htmlModalRecipientOverride, setHtmlModalRecipientOverride] = useState<number | null>(null);
   const [broadcastRecipientCount, setBroadcastRecipientCount] = useState(0);
   const [htmlRecipientCount, setHtmlRecipientCount] = useState(0);
   const broadcastSendSelectionRef = useRef<BroadcastRecipientSelection | null>(null);
@@ -247,6 +249,7 @@ export default function AdminSenderPage() {
     setHtmlSendProgress([]);
     setHtmlCurrentSendEmail(null);
     setHtmlSendInfo(null);
+    setHtmlModalRecipientOverride(null);
     setHtmlSendPhase('confirm');
     setHtmlSendFlowOpen(true);
   };
@@ -257,6 +260,8 @@ export default function AdminSenderPage() {
     setHtmlSendPhase('confirm');
     setHtmlSendError('');
     setHtmlSendInfo(null);
+    setHtmlModalRecipientOverride(null);
+    setHtmlRetrying(false);
   };
 
   const cancelHtmlSend = () => {
@@ -389,6 +394,7 @@ export default function AdminSenderPage() {
   const refreshHtmlProgressFromServer = async (
     campaignId: string,
     recipients: MarketingSendRecipient[],
+    options?: { countOnlyListed?: boolean },
   ) => {
     const [campaign, sends] = await Promise.all([
       htmlCampaignService.getCampaign(campaignId),
@@ -399,20 +405,29 @@ export default function AdminSenderPage() {
       sends.map((send) => [send.recipient_email.trim().toLowerCase(), send.send_status] as const),
     );
 
-    setHtmlSendProgress(
-      recipients.map((recipient) => {
-        const status = statusByEmail.get(recipient.email.trim().toLowerCase());
-        if (status === 'sent' || status === 'failed') {
-          return { ...recipient, status };
-        }
-        return { ...recipient, status: 'pending' as const };
-      }),
-    );
+    const progressItems = recipients.map((recipient) => {
+      const status = statusByEmail.get(recipient.email.trim().toLowerCase());
+      if (status === 'sent' || status === 'failed') {
+        return { ...recipient, status };
+      }
+      return { ...recipient, status: 'pending' as const };
+    });
+
+    setHtmlSendProgress(progressItems);
 
     const trackedSent = sends.filter((row) => row.send_status === 'sent').length;
     const trackedFailed = sends.filter((row) => row.send_status === 'failed').length;
-    const sentCount = Math.max(campaign?.sent_count ?? 0, trackedSent);
-    const failedCount = Math.max(campaign?.failed_count ?? 0, trackedFailed);
+    const listedSent = progressItems.filter((row) => row.status === 'sent').length;
+    const listedFailed = progressItems.filter((row) => row.status === 'failed').length;
+
+    // Retry modal should only count the remaining people shown — not the whole campaign.
+    const sentCount = options?.countOnlyListed
+      ? listedSent
+      : Math.max(campaign?.sent_count ?? 0, trackedSent);
+    const failedCount = options?.countOnlyListed
+      ? listedFailed
+      : Math.max(campaign?.failed_count ?? 0, trackedFailed);
+
     setHtmlSendResult((prev) => ({
       ...prev,
       sentCount,
@@ -564,17 +579,6 @@ export default function AdminSenderPage() {
     const listsEmpty =
       !(campaign.recipient_user_ids?.length) && !(campaign.recipient_emails?.length);
 
-    // Open the same send progress modal immediately (like a normal campaign send).
-    setHtmlHistoryPreview(null);
-    setHtmlRetrying(true);
-    setHtmlSendError('');
-    setHtmlSendResult({ sentCount: 0, failedCount: 0, cancelled: false });
-    setHtmlSendProgress([]);
-    setHtmlCurrentSendEmail(null);
-    setHtmlSendInfo(null);
-    setHtmlSendPhase('sending');
-    setHtmlSendFlowOpen(true);
-
     const abortController = new AbortController();
     htmlAbortRef.current = abortController;
     htmlActiveCampaignIdRef.current = campaign.id;
@@ -590,13 +594,37 @@ export default function AdminSenderPage() {
 
       let remainingRecipients: MarketingSendRecipient[] = [];
       if (listsEmpty) {
-        remainingRecipients = contactList
-          .filter((contact) => !delivered.has(contact.email.trim().toLowerCase()))
+        // Prefer tracking rows that never completed, then fill gaps from contacts not delivered.
+        const unfinishedFromTracking = deliverySends
+          .filter((send) => send.send_status !== 'sent')
+          .map((send) => {
+            const email = send.recipient_email.trim().toLowerCase();
+            const contact = contactList.find((entry) => entry.email.trim().toLowerCase() === email);
+            return {
+              email,
+              userId: send.recipient_user_id ?? contact?.id,
+              displayName: contact?.fullName || email.split('@')[0],
+            };
+          });
+
+        const unfinishedEmails = new Set(unfinishedFromTracking.map((row) => row.email));
+        const neverAttempted = contactList
+          .filter((contact) => {
+            const email = contact.email.trim().toLowerCase();
+            return !delivered.has(email) && !unfinishedEmails.has(email);
+          })
           .map((contact) => ({
             email: contact.email.trim().toLowerCase(),
             userId: contact.id,
             displayName: contact.fullName,
           }));
+
+        // Cap to the known remaining gap so we don't list every current contact.
+        const remainingGap = Math.max(0, campaign.recipient_count - delivered.size);
+        remainingRecipients = [...unfinishedFromTracking, ...neverAttempted].slice(
+          0,
+          Math.max(remainingGap, unfinishedFromTracking.length),
+        );
       } else {
         const intended = resolveMarketingSendRecipients(
           contactList,
@@ -610,16 +638,26 @@ export default function AdminSenderPage() {
       }
 
       if (!remainingRecipients.length) {
-        setHtmlSendFlowOpen(false);
-        setHtmlSendPhase('confirm');
         toast.message('Nothing left to retry — everyone on this list was already delivered.');
         return;
       }
 
+      // Open modal only with the unsent people (not the full 196).
+      setHtmlHistoryPreview(null);
+      setHtmlRetrying(true);
+      setHtmlSendError('');
+      setHtmlSendResult({ sentCount: 0, failedCount: 0, cancelled: false });
+      setHtmlModalRecipientOverride(remainingRecipients.length);
       setHtmlSendProgress(remainingRecipients.map((recipient) => ({ ...recipient, status: 'pending' })));
+      setHtmlCurrentSendEmail(null);
+      setHtmlSendInfo(null);
+      setHtmlSendPhase('sending');
+      setHtmlSendFlowOpen(true);
 
       pollId = window.setInterval(() => {
-        void refreshHtmlProgressFromServer(campaign.id, remainingRecipients).catch(() => {
+        void refreshHtmlProgressFromServer(campaign.id, remainingRecipients, {
+          countOnlyListed: true,
+        }).catch(() => {
           // Ignore transient poll errors while the edge function is working.
         });
       }, 2500);
@@ -629,17 +667,16 @@ export default function AdminSenderPage() {
           selectedSmtpAccountId === DEFAULT_MARKETING_SMTP_ID ? null : selectedSmtpAccountId,
         send_to_all: listsEmpty || undefined,
         signal: abortController.signal,
-        onProgress: (chunk) => {
-          setHtmlSendResult({
-            sentCount: chunk.sent_count ?? 0,
-            failedCount: chunk.failed_count ?? 0,
-            cancelled: false,
+        onProgress: () => {
+          void refreshHtmlProgressFromServer(campaign.id, remainingRecipients, {
+            countOnlyListed: true,
           });
-          void refreshHtmlProgressFromServer(campaign.id, remainingRecipients);
         },
       });
 
-      const synced = await refreshHtmlProgressFromServer(campaign.id, remainingRecipients);
+      const synced = await refreshHtmlProgressFromServer(campaign.id, remainingRecipients, {
+        countOnlyListed: true,
+      });
       const cancelled = abortController.signal.aborted && Boolean(result.incomplete);
       setHtmlSendResult({
         sentCount: synced.sentCount,
@@ -654,21 +691,24 @@ export default function AdminSenderPage() {
 
       if (cancelled) {
         toast.message(
-          `Stopped after this chunk. ${synced.sentCount} delivered — open the campaign and Retry again for the rest.`,
+          `Stopped after this chunk. ${synced.sentCount} of the remaining delivered — Retry again for the rest.`,
         );
       } else if (result.incomplete) {
         toast.message(
-          `Partial retry saved (${synced.sentCount} delivered). Open the campaign and Retry again if anyone remains.`,
+          `Partial retry saved (${synced.sentCount} of remaining). Open the campaign and Retry again if anyone remains.`,
         );
       } else if (synced.failedCount > 0) {
-        toast.warning(`Retry finished. ${synced.sentCount} delivered, ${synced.failedCount} failed.`);
+        toast.warning(
+          `Retry finished. ${synced.sentCount} of remaining delivered, ${synced.failedCount} failed.`,
+        );
       } else {
-        toast.success(`Retry complete. ${synced.sentCount} delivered.`);
+        toast.success(`Retry complete. ${synced.sentCount} remaining contact(s) delivered.`);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Retry failed';
       setHtmlSendError(message);
       setHtmlSendPhase('error');
+      setHtmlSendFlowOpen(true);
       toast.error(message);
     } finally {
       if (pollId) window.clearInterval(pollId);
@@ -993,7 +1033,10 @@ export default function AdminSenderPage() {
       <BroadcastSendFlowModal
         open={htmlSendFlowOpen}
         phase={htmlSendPhase}
-        sendCount={Math.max(htmlSendCount, effectiveHtmlRecipientCount, htmlSendProgress.length)}
+        sendCount={
+          htmlModalRecipientOverride ??
+          Math.max(htmlSendCount, effectiveHtmlRecipientCount, htmlSendProgress.length)
+        }
         sentCount={htmlSendResult.sentCount}
         failedCount={htmlSendResult.failedCount}
         cancelled={htmlSendResult.cancelled}
