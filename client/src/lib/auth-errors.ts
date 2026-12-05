@@ -30,8 +30,13 @@ export function isExpectedUserAuthError(message: string) {
 export function getUserSignUpMessage(message: string) {
   const normalized = message.trim().toLowerCase();
 
-  if (normalized.includes('already registered') || normalized.includes('already been registered')) {
-    return 'An account with this email already exists. Try signing in instead.';
+  if (
+    normalized.includes('already registered')
+    || normalized.includes('already been registered')
+    || normalized.includes('an account with this email already exists')
+    || normalized.includes('unique_violation')
+  ) {
+    return 'An account with this email already exists. Gmail aliases (like name+tag@gmail.com or dots in the name) count as the same inbox — try signing in instead.';
   }
 
   if (
