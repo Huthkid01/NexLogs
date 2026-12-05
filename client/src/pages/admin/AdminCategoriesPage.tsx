@@ -106,14 +106,7 @@ export default function AdminCategoriesPage() {
       let imageUrl = payload.image_url || getCategoryIconPath({ name: payload.name, slug }) || null;
 
       if (uploadFile) {
-        const { assertSafeImageFile, buildSafeImageObjectPath } = await import('@/lib/safe-image-upload');
-        const safe = await assertSafeImageFile(uploadFile);
-        imageUrl = await storageService.uploadFile(
-          'category-icons',
-          buildSafeImageObjectPath(slug, safe.extension),
-          uploadFile,
-          { contentType: safe.mime },
-        );
+        imageUrl = await storageService.uploadFile('category-icons', slug, uploadFile);
       }
 
       const payloadWithIcon = { ...payload, image_url: imageUrl };

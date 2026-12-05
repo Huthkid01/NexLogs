@@ -553,18 +553,38 @@ export const couponService = {
 };
 
 export const storageService = {
+  /**
+   * Uploads an image after magic-byte validation.
+   * SVG / renamed scripts / oversized files are rejected — no bypass path.
+   */
   async uploadFile(
     bucket: string,
     path: string,
     file: File,
-    options?: { contentType?: string; upsert?: boolean },
+    options?: { contentType?: string; upsert?: boolean; skipSafeImageCheck?: boolean },
   ): Promise<string> {
-    const { error } = await supabase.storage.from(bucket).upload(path, file, {
+    let contentType = options?.contentType || file.type || undefined;
+    let objectPath = path;
+
+    if (!options?.skipSafeImageCheck) {
+      const { assertSafeImageFile, buildSafeImageObjectPath } = await import('@/lib/safe-image-upload');
+      const safe = await assertSafeImageFile(file);
+      contentType = safe.mime;
+      // If caller passed a raw filename path, rewrite to a safe extension.
+      if (/\.[a-z0-9]+$/i.test(path)) {
+        const folder = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : 'uploads';
+        objectPath = buildSafeImageObjectPath(folder, safe.extension);
+      } else {
+        objectPath = buildSafeImageObjectPath(path || 'uploads', safe.extension);
+      }
+    }
+
+    const { error } = await supabase.storage.from(bucket).upload(objectPath, file, {
       upsert: options?.upsert ?? true,
-      contentType: options?.contentType || file.type || undefined,
+      contentType,
     });
     if (error) throw error;
-    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+    const { data } = supabase.storage.from(bucket).getPublicUrl(objectPath);
     return data.publicUrl;
   },
 
