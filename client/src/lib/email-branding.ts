@@ -9,16 +9,41 @@ export const EMAIL_LOGO_PATH = '/images/nexlogs-logo.png';
 export const EMAIL_LOGO_SVG_PATH = '/images/nexlogs-logo.svg';
 export const EMAIL_ICON_PATH = '/images/nexlogs-icon.svg';
 
+const PUBLIC_SITE_ORIGIN = 'https://www.nexlogs.site';
+
+/** Prefer the live site for email assets — never localhost or the old .store domain. */
+export function getEmailAssetOrigin(appUrl = APP_URL) {
+  const raw = (appUrl || PUBLIC_SITE_ORIGIN).replace(/\/$/, '');
+  if (/localhost|127\.0\.0\.1/i.test(raw)) return PUBLIC_SITE_ORIGIN;
+  return raw.replace(/nexlogs\.store/gi, 'nexlogs.site');
+}
+
 export function getSeasonalEmailLogoPath(now: Date = new Date()) {
   return isChristmasLogoSeason(now) ? NEXLOGS_LOGO_CHRISTMAS_SRC : EMAIL_LOGO_PATH;
 }
 
 export function getEmailLogoUrl(appUrl = APP_URL.replace(/\/$/, ''), now: Date = new Date()) {
-  return `${appUrl.replace(/\/$/, '')}${getSeasonalEmailLogoPath(now)}`;
+  return `${getEmailAssetOrigin(appUrl)}${getSeasonalEmailLogoPath(now)}`;
 }
 
 export function getEmailIconUrl(appUrl = APP_URL.replace(/\/$/, '')) {
-  return `${appUrl.replace(/\/$/, '')}${EMAIL_ICON_PATH}`;
+  return `${getEmailAssetOrigin(appUrl)}${EMAIL_ICON_PATH}`;
+}
+
+/**
+ * Make logo images load instantly in admin srcDoc previews by pointing them
+ * at the current origin (already cached with the admin page).
+ */
+export function prepareEmailPreviewHtml(html: string, previewOrigin?: string) {
+  if (!html || typeof window === 'undefined' && !previewOrigin) return html;
+  const origin = (previewOrigin || (typeof window !== 'undefined' ? window.location.origin : PUBLIC_SITE_ORIGIN)).replace(
+    /\/$/,
+    '',
+  );
+  return html.replace(
+    /https?:\/\/[^"'>\s]+(\/images\/nexlogs-logo[^"'>\s]*)/gi,
+    `${origin}$1`,
+  );
 }
 
 /** Centered logo row for email templates (Hostinger-style header). */
@@ -37,7 +62,7 @@ export function buildEmailLogoHeader(
   return `<tr>
     <td align="center" style="padding:${padding};background:${background};">
       <a href="${linkUrl}" style="text-decoration:none;">
-        <img src="${logoUrl}" alt="${appName}" width="${width}" style="display:block;width:${width}px;max-width:100%;height:auto;border:0;margin:0 auto;" />
+        <img src="${logoUrl}" alt="${appName}" width="${width}" height="${Math.round(width * 0.22)}" style="display:block;width:${width}px;max-width:100%;height:auto;border:0;margin:0 auto;" loading="eager" />
       </a>
     </td>
   </tr>`;

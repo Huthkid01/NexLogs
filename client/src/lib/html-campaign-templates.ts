@@ -79,7 +79,7 @@ function buildCompanyLetterHtml(options: {
           <tr>
             <td align="center" style="padding:28px 28px 12px;background:#ffffff;">
               <a href="${appUrl}" style="text-decoration:none;">
-                <img src="${logoUrl}" alt="${APP_NAME}" width="168" style="display:block;width:168px;max-width:100%;height:auto;border:0;" />
+                <img src="${logoUrl}" alt="${APP_NAME}" width="168" height="37" style="display:block;width:168px;max-width:100%;height:auto;border:0;" loading="eager" />
               </a>
             </td>
           </tr>

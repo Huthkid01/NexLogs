@@ -12,12 +12,18 @@ export function getSeasonalEmailLogoPath(now: Date = new Date()) {
   return isChristmasLogoSeason(now) ? CHRISTMAS_LOGO_FILE : LOGO_FILE;
 }
 
+function getEmailAssetOrigin(appUrl: string) {
+  const raw = (appUrl || 'https://www.nexlogs.site').replace(/\/$/, '');
+  if (/localhost|127\.0\.0\.1/i.test(raw)) return 'https://www.nexlogs.site';
+  return raw.replace(/nexlogs\.store/gi, 'nexlogs.site');
+}
+
 export function getEmailLogoUrl(appUrl: string, now: Date = new Date()) {
-  return `${appUrl.replace(/\/$/, '')}/${getSeasonalEmailLogoPath(now)}`;
+  return `${getEmailAssetOrigin(appUrl)}/${getSeasonalEmailLogoPath(now)}`;
 }
 
 export function getEmailIconUrl(appUrl: string) {
-  return `${appUrl.replace(/\/$/, '')}/${ICON_FILE}`;
+  return `${getEmailAssetOrigin(appUrl)}/${ICON_FILE}`;
 }
 
 export function buildEmailLogoHeader(
@@ -35,7 +41,7 @@ export function buildEmailLogoHeader(
   return `<tr>
     <td align="center" style="padding:${padding};background:${background};">
       <a href="${linkUrl}" style="text-decoration:none;">
-        <img src="${logoUrl}" alt="${appName}" width="${width}" style="display:block;width:${width}px;max-width:100%;height:auto;border:0;margin:0 auto;" />
+        <img src="${logoUrl}" alt="${appName}" width="${width}" height="${Math.round(width * 0.22)}" style="display:block;width:${width}px;max-width:100%;height:auto;border:0;margin:0 auto;" loading="eager" />
       </a>
     </td>
   </tr>`;

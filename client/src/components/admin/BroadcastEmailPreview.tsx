@@ -5,6 +5,7 @@ import {
   runDeliverabilityChecks,
   type DeliverabilityCheck,
 } from '@/lib/broadcast-email-deliverability';
+import { prepareEmailPreviewHtml } from '@/lib/email-branding';
 import { cn } from '@/lib/utils';
 
 interface BroadcastEmailPreviewProps {
@@ -42,15 +43,17 @@ export function BroadcastEmailPreview({
   products,
   requiresProducts = true,
 }: BroadcastEmailPreviewProps) {
-  const preview = useMemo(
-    () =>
-      buildBroadcastEmailPreview({
-        subject,
-        customMessage,
-        products,
-      }),
-    [subject, customMessage, products],
-  );
+  const preview = useMemo(() => {
+    const built = buildBroadcastEmailPreview({
+      subject,
+      customMessage,
+      products,
+    });
+    return {
+      ...built,
+      html: prepareEmailPreviewHtml(built.html),
+    };
+  }, [subject, customMessage, products]);
 
   const deliverability = useMemo(
     () =>

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Mail, Users, X } from 'lucide-react';
 import { EmailSendRecipientsPanel } from '@/components/admin/EmailSendRecipientsPanel';
 import type { BroadcastContact } from '@/components/admin/BroadcastRecipientPicker';
 import { useTheme } from '@/hooks/useTheme';
 import { adminIconButtonClass, adminModalOverlayClass } from '@/lib/admin-theme';
+import { prepareEmailPreviewHtml } from '@/lib/email-branding';
 import { cn } from '@/lib/utils';
 
 interface HtmlCampaignPreviewModalProps {
@@ -34,6 +35,7 @@ export function HtmlCampaignPreviewModal({
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const [tab, setTab] = useState<'preview' | 'recipients'>('preview');
+  const previewHtml = useMemo(() => prepareEmailPreviewHtml(htmlBody), [htmlBody]);
 
   if (!open) return null;
 
@@ -91,7 +93,7 @@ export function HtmlCampaignPreviewModal({
           {tab === 'preview' ? (
             <iframe
               title="HTML campaign body"
-              srcDoc={htmlBody}
+              srcDoc={previewHtml}
               className="h-[min(70vh,620px)] w-full rounded-xl border border-slate-200 bg-[#f4f6f8] dark:border-[#22324a]"
               sandbox=""
             />

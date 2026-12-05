@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   Code2,
@@ -25,6 +25,10 @@ import { EmailComposerModal } from '@/components/admin/EmailComposerModal';
 import { HtmlTemplatePickerModal } from '@/components/admin/HtmlTemplatePickerModal';
 import { useEmailSenderState } from '@/contexts/EmailSenderStateContext';
 import { useTheme } from '@/hooks/useTheme';
+import {
+  getSeasonalEmailLogoPath,
+  prepareEmailPreviewHtml,
+} from '@/lib/email-branding';
 import {
   clearHtmlCampaignDraft,
   saveHtmlCampaignDraft,
@@ -97,6 +101,14 @@ export function HtmlCampaignComposer({
     () => HTML_CAMPAIGN_TEMPLATES.find((template) => template.id === templateName),
     [templateName],
   );
+  const previewHtml = useMemo(
+    () =>
+      prepareEmailPreviewHtml(
+        htmlBody ||
+          '<p style="font-family:sans-serif;padding:24px;color:#94a3b8;">HTML preview will appear here</p>',
+      ),
+    [htmlBody],
+  );
   const fromLabel = `${fromName} <${fromAddress}>`;
   const launcherMeta = [
     subject?.trim() || DEFAULT_HTML_CAMPAIGN_SUBJECT,
@@ -105,6 +117,17 @@ export function HtmlCampaignComposer({
   ]
     .filter(Boolean)
     .join(' · ');
+
+  useEffect(() => {
+    const href = getSeasonalEmailLogoPath();
+    if (document.querySelector(`link[data-nexlogs-email-logo="${href}"]`)) return;
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'image';
+    link.href = href;
+    link.dataset.nexlogsEmailLogo = href;
+    document.head.appendChild(link);
+  }, []);
 
   const handleSaveDraft = () => {
     const saved = saveHtmlCampaignDraft({
@@ -339,7 +362,7 @@ export function HtmlCampaignComposer({
             </div>
             <iframe
               title="HTML campaign preview"
-              srcDoc={htmlBody || '<p style="font-family:sans-serif;padding:24px;color:#94a3b8;">HTML preview will appear here</p>'}
+              srcDoc={previewHtml}
               className="min-h-0 flex-1 border-0 bg-[#f4f6f8]"
               sandbox=""
             />
