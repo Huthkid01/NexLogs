@@ -314,7 +314,12 @@ export function EmailSendRecipientsPanel({
             ) : (
               <ul className="divide-y dark:divide-[#22324a]">
                 {filteredList.map((contact) => {
-                  const status = 'status' in contact ? (contact.status as DeliveryStatus) : undefined;
+                  const status =
+                    'status' in contact && typeof contact.status === 'string'
+                      ? (contact.status as DeliveryStatus)
+                      : undefined;
+                  const errorMessage =
+                    'error' in contact && typeof contact.error === 'string' ? contact.error : null;
                   return (
                     <li
                       key={contact.id}
@@ -323,8 +328,8 @@ export function EmailSendRecipientsPanel({
                       <div className="min-w-0">
                         <span className="font-medium">{contact.fullName}</span>
                         <p className="text-sm text-muted-foreground">{contact.email}</p>
-                        {'error' in contact && contact.error ? (
-                          <p className="mt-0.5 text-xs text-red-500">{contact.error}</p>
+                        {errorMessage ? (
+                          <p className="mt-0.5 text-xs text-red-500">{errorMessage}</p>
                         ) : null}
                       </div>
                       {status ? (
