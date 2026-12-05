@@ -559,40 +559,124 @@ export default function AdminSenderPage() {
   };
 
   const handleHtmlRetryRemaining = async () => {
-    if (!htmlHistoryPreview || htmlRetrying) return;
+    if (!htmlHistoryPreview || htmlRetrying || htmlSendPhase === 'sending') return;
     const campaign = htmlHistoryPreview;
     const listsEmpty =
       !(campaign.recipient_user_ids?.length) && !(campaign.recipient_emails?.length);
+
+    // Open the same send progress modal immediately (like a normal campaign send).
+    setHtmlHistoryPreview(null);
     setHtmlRetrying(true);
+    setHtmlSendError('');
+    setHtmlSendResult({ sentCount: 0, failedCount: 0, cancelled: false });
+    setHtmlSendProgress([]);
+    setHtmlCurrentSendEmail(null);
+    setHtmlSendInfo(null);
+    setHtmlSendPhase('sending');
+    setHtmlSendFlowOpen(true);
+
+    const abortController = new AbortController();
+    htmlAbortRef.current = abortController;
+    htmlActiveCampaignIdRef.current = campaign.id;
+    let pollId = 0;
+
     try {
+      const deliverySends = await marketingTrackingService.getSendsForBatch('campaign', campaign.id);
+      const delivered = new Set(
+        deliverySends
+          .filter((send) => send.send_status === 'sent')
+          .map((send) => send.recipient_email.trim().toLowerCase()),
+      );
+
+      let remainingRecipients: MarketingSendRecipient[] = [];
+      if (listsEmpty) {
+        remainingRecipients = contactList
+          .filter((contact) => !delivered.has(contact.email.trim().toLowerCase()))
+          .map((contact) => ({
+            email: contact.email.trim().toLowerCase(),
+            userId: contact.id,
+            displayName: contact.fullName,
+          }));
+      } else {
+        const intended = resolveMarketingSendRecipients(
+          contactList,
+          campaign.recipient_user_ids ?? [],
+          campaign.recipient_emails ?? [],
+          false,
+        );
+        remainingRecipients = intended.filter(
+          (recipient) => !delivered.has(recipient.email.trim().toLowerCase()),
+        );
+      }
+
+      if (!remainingRecipients.length) {
+        setHtmlSendFlowOpen(false);
+        setHtmlSendPhase('confirm');
+        toast.message('Nothing left to retry — everyone on this list was already delivered.');
+        return;
+      }
+
+      setHtmlSendProgress(remainingRecipients.map((recipient) => ({ ...recipient, status: 'pending' })));
+
+      pollId = window.setInterval(() => {
+        void refreshHtmlProgressFromServer(campaign.id, remainingRecipients).catch(() => {
+          // Ignore transient poll errors while the edge function is working.
+        });
+      }, 2500);
+
       const result = await htmlCampaignService.sendCampaignToCompletion(campaign.id, {
         smtp_account_id:
           selectedSmtpAccountId === DEFAULT_MARKETING_SMTP_ID ? null : selectedSmtpAccountId,
-        // Recover older "send to all" drafts that stored count but no ID list.
         send_to_all: listsEmpty || undefined,
+        signal: abortController.signal,
+        onProgress: (chunk) => {
+          setHtmlSendResult({
+            sentCount: chunk.sent_count ?? 0,
+            failedCount: chunk.failed_count ?? 0,
+            cancelled: false,
+          });
+          void refreshHtmlProgressFromServer(campaign.id, remainingRecipients);
+        },
       });
-      const refreshed = await htmlCampaignService.getCampaign(campaign.id);
-      if (refreshed) {
-        setHtmlHistoryPreview(refreshed);
-      }
+
+      const synced = await refreshHtmlProgressFromServer(campaign.id, remainingRecipients);
+      const cancelled = abortController.signal.aborted && Boolean(result.incomplete);
+      setHtmlSendResult({
+        sentCount: synced.sentCount,
+        failedCount: synced.failedCount,
+        cancelled,
+      });
+      setHtmlSendPhase('success');
+
       void queryClient.invalidateQueries({ queryKey: ['email-campaigns'] });
       void queryClient.invalidateQueries({ queryKey: ['email-marketing-overview'] });
       void queryClient.invalidateQueries({ queryKey: ['email-campaign-delivery', campaign.id] });
 
-      const sent = result.sent_count ?? refreshed?.sent_count ?? 0;
-      const failed = result.failed_count ?? refreshed?.failed_count ?? 0;
-      if (result.incomplete) {
-        toast.message(`Retried a chunk — ${sent} delivered so far. Tap Retry again if anyone remains.`);
-      } else if (failed > 0) {
-        toast.warning(`Retry finished. ${sent} delivered, ${failed} failed.`);
+      if (cancelled) {
+        toast.message(
+          `Stopped after this chunk. ${synced.sentCount} delivered — open the campaign and Retry again for the rest.`,
+        );
+      } else if (result.incomplete) {
+        toast.message(
+          `Partial retry saved (${synced.sentCount} delivered). Open the campaign and Retry again if anyone remains.`,
+        );
+      } else if (synced.failedCount > 0) {
+        toast.warning(`Retry finished. ${synced.sentCount} delivered, ${synced.failedCount} failed.`);
       } else {
-        toast.success(`Retry complete. ${sent} delivered.`);
+        toast.success(`Retry complete. ${synced.sentCount} delivered.`);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Retry failed';
+      setHtmlSendError(message);
+      setHtmlSendPhase('error');
       toast.error(message);
     } finally {
+      if (pollId) window.clearInterval(pollId);
+      htmlAbortRef.current = null;
+      htmlActiveCampaignIdRef.current = null;
       setHtmlRetrying(false);
+      setHtmlCurrentSendEmail(null);
+      setHtmlSendInfo(null);
     }
   };
 
