@@ -28,6 +28,8 @@ interface BroadcastSendFlowModalProps {
   errorMessage?: string;
   confirmTitle?: string;
   confirmMessage?: string;
+  /** When true, copy explains server-backed sending (survives bad client network). */
+  serverBacked?: boolean;
   sendProgress?: MarketingSendProgressItem[];
   currentSendEmail?: string | null;
   sendInfo?: SequentialSendProgressInfo | null;
@@ -47,6 +49,7 @@ export function BroadcastSendFlowModal({
   errorMessage,
   confirmTitle = 'Send product announcement?',
   confirmMessage,
+  serverBacked = false,
   sendProgress = [],
   currentSendEmail = null,
   sendInfo = null,
@@ -105,8 +108,9 @@ export function BroadcastSendFlowModal({
                     } from support@nexlogs.site.`}
                 </p>
                 <p className={cn('mt-3 text-xs leading-5', adminMutedTextClass(isDark))}>
-                  Emails are sent one by one like a person: {emailSendPacingSummary()}. This reduces spam risk and improves inbox placement.
-                  You can switch to another browser tab while sending — keep this browser window open (do not close the tab).
+                  {serverBacked
+                    ? 'Sending runs on the server in efficient batches. If your network drops, delivery continues and you can Retry remaining contacts from campaign history.'
+                    : `Emails are sent one by one like a person: ${emailSendPacingSummary()}. This reduces spam risk and improves inbox placement. You can switch to another browser tab while sending — keep this browser window open (do not close the tab).`}
                 </p>
               </div>
               <button type="button" onClick={onClose} className={adminIconButtonClass(isDark)} aria-label="Close">
@@ -139,7 +143,9 @@ export function BroadcastSendFlowModal({
                 {batchLabel ? ` · ${batchLabel}` : ''}
               </p>
               <p className={cn('mt-1 text-xs', adminMutedTextClass(isDark))}>
-                Sending continues if you leave this tab — keep the browser window open.
+                {serverBacked
+                  ? 'Server is sending now. A bad Wi‑Fi connection will not stop emails already handed to the backend.'
+                  : 'Sending continues if you leave this tab — keep the browser window open.'}
               </p>
               {isPausing ? (
                 <p className="mt-2 text-sm font-medium text-[#f26522]">

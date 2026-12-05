@@ -22,7 +22,7 @@ import { useEmailSenderState } from '@/contexts/EmailSenderStateContext';
 import { useTheme } from '@/hooks/useTheme';
 import { broadcastEmailService, htmlCampaignService, marketingTrackingService } from '@/services';
 import type { BroadcastEmailPayload, EmailBroadcastRecord } from '@/services/broadcast-email.service';
-import type { EmailCampaignRecord, HtmlCampaignPayload } from '@/services/html-campaign.service';
+import type { EmailCampaignRecord } from '@/services/html-campaign.service';
 import { productService } from '@/services';
 import { clearBroadcastDraft } from '@/lib/broadcast-draft';
 import { clearHtmlCampaignDraft } from '@/lib/html-campaign-draft';
@@ -95,12 +95,14 @@ export default function AdminSenderPage() {
   const [htmlCurrentSendEmail, setHtmlCurrentSendEmail] = useState<string | null>(null);
   const [htmlSendInfo, setHtmlSendInfo] = useState<SequentialSendProgressInfo | null>(null);
   const [htmlHistoryPreview, setHtmlHistoryPreview] = useState<EmailCampaignRecord | null>(null);
+  const [htmlRetrying, setHtmlRetrying] = useState(false);
   const [broadcastRecipientCount, setBroadcastRecipientCount] = useState(0);
   const [htmlRecipientCount, setHtmlRecipientCount] = useState(0);
   const broadcastSendSelectionRef = useRef<BroadcastRecipientSelection | null>(null);
   const htmlSendSelectionRef = useRef<BroadcastRecipientSelection | null>(null);
   const broadcastAbortRef = useRef<AbortController | null>(null);
   const htmlAbortRef = useRef<AbortController | null>(null);
+  const htmlActiveCampaignIdRef = useRef<string | null>(null);
   const [selectedSmtpAccountId, setSelectedSmtpAccountId] = useState(DEFAULT_MARKETING_SMTP_ID);
   const [activeSmtpAccount, setActiveSmtpAccount] = useState<MarketingSmtpAccount | null>(null);
   const [senderTab, setSenderTab] = useState<'compose' | 'smtp' | 'performance'>('compose');
@@ -201,10 +203,6 @@ export default function AdminSenderPage() {
 
   const sendBroadcast = useMutation({
     mutationFn: (payload: BroadcastEmailPayload) => broadcastEmailService.send(payload),
-  });
-
-  const sendHtmlCampaign = useMutation({
-    mutationFn: (payload: HtmlCampaignPayload) => htmlCampaignService.send(payload),
   });
 
   const canSend =
@@ -388,27 +386,72 @@ export default function AdminSenderPage() {
     }
   };
 
+  const refreshHtmlProgressFromServer = async (
+    campaignId: string,
+    recipients: MarketingSendRecipient[],
+  ) => {
+    const [campaign, sends] = await Promise.all([
+      htmlCampaignService.getCampaign(campaignId),
+      marketingTrackingService.getSendsForBatch('campaign', campaignId),
+    ]);
+
+    const statusByEmail = new Map(
+      sends.map((send) => [send.recipient_email.trim().toLowerCase(), send.send_status] as const),
+    );
+
+    setHtmlSendProgress(
+      recipients.map((recipient) => {
+        const status = statusByEmail.get(recipient.email.trim().toLowerCase());
+        if (status === 'sent' || status === 'failed') {
+          return { ...recipient, status };
+        }
+        return { ...recipient, status: 'pending' as const };
+      }),
+    );
+
+    const trackedSent = sends.filter((row) => row.send_status === 'sent').length;
+    const trackedFailed = sends.filter((row) => row.send_status === 'failed').length;
+    const sentCount = Math.max(campaign?.sent_count ?? 0, trackedSent);
+    const failedCount = Math.max(campaign?.failed_count ?? 0, trackedFailed);
+    setHtmlSendResult((prev) => ({
+      ...prev,
+      sentCount,
+      failedCount,
+    }));
+    setHtmlSendInfo({
+      mode: 'sending',
+      batchNumber: 1,
+      totalBatches: 1,
+      sentInBatch: sentCount,
+      pauseSecondsLeft: 0,
+    });
+
+    return { sentCount, failedCount, campaign };
+  };
+
   const handleConfirmHtmlSend = async () => {
     setHtmlSendPhase('sending');
     const abortController = new AbortController();
     htmlAbortRef.current = abortController;
-    try {
-      const selection = htmlSendSelectionRef.current;
-      const userIds = selection?.userIds ?? htmlRecipientIds;
-      const externalEmails = selection?.externalEmails ?? htmlExternalEmails;
-      const recipientPayload = buildMarketingRecipientPayload(
-        contactList,
-        userIds,
-        externalEmails,
-        htmlSendToAll,
-      );
-      const recipients = resolveMarketingSendRecipients(
-        contactList,
-        userIds,
-        externalEmails,
-        htmlSendToAll,
-      );
+    let batchId: string | null = null;
 
+    const selection = htmlSendSelectionRef.current;
+    const userIds = selection?.userIds ?? htmlRecipientIds;
+    const externalEmails = selection?.externalEmails ?? htmlExternalEmails;
+    const recipientPayload = buildMarketingRecipientPayload(
+      contactList,
+      userIds,
+      externalEmails,
+      htmlSendToAll,
+    );
+    const recipients = resolveMarketingSendRecipients(
+      contactList,
+      userIds,
+      externalEmails,
+      htmlSendToAll,
+    );
+
+    try {
       if (!recipients.length) {
         throw new Error('Add at least one recipient in the To field.');
       }
@@ -418,7 +461,7 @@ export default function AdminSenderPage() {
       const subject = htmlDeliverability.sanitizedSubject || htmlSubject.trim();
       const sanitizedHtmlBody = htmlDeliverability.sanitizedHtml || htmlBody;
 
-      const batchId = await htmlCampaignService.createCampaignDraft({
+      batchId = await htmlCampaignService.createCampaignDraft({
         subject,
         html_body: sanitizedHtmlBody,
         template_name: htmlTemplateName,
@@ -426,72 +469,127 @@ export default function AdminSenderPage() {
         recipient_user_ids: recipientPayload.recipient_user_ids,
         recipient_emails: recipientPayload.recipient_emails,
       });
+      htmlActiveCampaignIdRef.current = batchId;
 
-      const result = await runSequentialEmailSend({
-        recipients,
-        signal: abortController.signal,
-        buildPayload: (recipient) => ({
-          subject,
-          html_body: sanitizedHtmlBody,
-          template_name: htmlTemplateName,
-          skip_history: true,
+      const pollId = window.setInterval(() => {
+        if (!batchId) return;
+        void refreshHtmlProgressFromServer(batchId, recipients).catch(() => {
+          // Ignore transient poll errors while the edge function is working.
+        });
+      }, 2500);
+
+      let result;
+      try {
+        result = await htmlCampaignService.sendCampaignToCompletion(batchId, {
           smtp_account_id:
             selectedSmtpAccountId === DEFAULT_MARKETING_SMTP_ID ? null : selectedSmtpAccountId,
-          ...buildSingleRecipientPayload(recipient),
-        }),
-        send: async (recipient, payload) => {
-          const sendRecord = await marketingTrackingService.createSend({
-            source_type: 'campaign',
-            source_id: batchId,
-            recipient_email: recipient.email,
-            recipient_user_id: recipient.userId,
-          });
-          try {
-            await sendHtmlCampaign.mutateAsync({
-              ...payload,
-              tracking_token: sendRecord.tracking_token,
+          signal: abortController.signal,
+          onProgress: (chunk) => {
+            setHtmlSendResult({
+              sentCount: chunk.sent_count ?? 0,
+              failedCount: chunk.failed_count ?? 0,
+              cancelled: false,
             });
-          } catch (error) {
-            const message = error instanceof Error ? error.message : 'Send failed';
-            await marketingTrackingService.markSendFailed(sendRecord.tracking_token, message);
-            throw error;
-          }
-        },
-        onProgress: (items, currentEmail, info) => {
-          setHtmlSendProgress(items);
-          setHtmlCurrentSendEmail(currentEmail);
-          setHtmlSendInfo(info);
-        },
-      });
+            void refreshHtmlProgressFromServer(batchId!, recipients);
+          },
+        });
+      } finally {
+        window.clearInterval(pollId);
+      }
 
-      await htmlCampaignService.finalizeCampaign(batchId, {
-        sent_count: result.sentCount,
-        failed_count: result.failedCount,
-      });
+      const synced = await refreshHtmlProgressFromServer(batchId, recipients);
+      const cancelled = abortController.signal.aborted && Boolean(result.incomplete);
+      const sentCount = synced.sentCount;
+      const failedCount = synced.failedCount;
 
       void queryClient.invalidateQueries({ queryKey: ['email-campaigns'] });
       void queryClient.invalidateQueries({ queryKey: ['email-marketing-overview'] });
+      void queryClient.invalidateQueries({ queryKey: ['email-campaign-delivery', batchId] });
       clearHtmlCampaignDraft();
       setHtmlSendResult({
-        sentCount: result.sentCount,
-        failedCount: result.failedCount,
-        cancelled: result.cancelled,
+        sentCount,
+        failedCount,
+        cancelled,
       });
       setHtmlSendPhase('success');
-      if (result.cancelled) {
-        toast.message(`Sending cancelled. ${result.sentCount} email(s) already sent.`);
-      } else if (result.failedCount > 0) {
-        toast.warning(`Sent ${result.sentCount} emails. ${result.failedCount} failed.`);
+      if (cancelled) {
+        toast.message(
+          `Stopped after this chunk. ${sentCount} email(s) already sent — use Retry remaining in history for the rest.`,
+        );
+      } else if (result.incomplete) {
+        toast.message(
+          `Partial send saved (${sentCount}/${recipients.length}). Open the campaign and tap Retry remaining.`,
+        );
+      } else if (failedCount > 0) {
+        toast.warning(`Sent ${sentCount} emails. ${failedCount} failed.`);
       }
     } catch (error) {
+      // Even if the browser request failed, the server may have progressed — sync counters.
+      if (batchId) {
+        try {
+          const synced = await refreshHtmlProgressFromServer(batchId, recipients);
+          void queryClient.invalidateQueries({ queryKey: ['email-campaigns'] });
+          void queryClient.invalidateQueries({ queryKey: ['email-marketing-overview'] });
+          void queryClient.invalidateQueries({ queryKey: ['email-campaign-delivery', batchId] });
+          if (synced.sentCount > 0) {
+            setHtmlSendResult({
+              sentCount: synced.sentCount,
+              failedCount: synced.failedCount,
+              cancelled: false,
+            });
+            setHtmlSendPhase('success');
+            toast.message(
+              `Network interrupted after ${synced.sentCount} send(s). Open the campaign and tap Retry remaining for the rest.`,
+            );
+            return;
+          }
+        } catch {
+          // Fall through to error UI.
+        }
+      }
       const message = error instanceof Error ? error.message : 'Failed to send HTML campaign';
       setHtmlSendError(message);
       setHtmlSendPhase('error');
       toast.error(message);
     } finally {
       htmlAbortRef.current = null;
+      htmlActiveCampaignIdRef.current = null;
       setHtmlCurrentSendEmail(null);
       setHtmlSendInfo(null);
+    }
+  };
+
+  const handleHtmlRetryRemaining = async () => {
+    if (!htmlHistoryPreview || htmlRetrying) return;
+    const campaign = htmlHistoryPreview;
+    setHtmlRetrying(true);
+    try {
+      const result = await htmlCampaignService.sendCampaignToCompletion(campaign.id, {
+        smtp_account_id:
+          selectedSmtpAccountId === DEFAULT_MARKETING_SMTP_ID ? null : selectedSmtpAccountId,
+      });
+      const refreshed = await htmlCampaignService.getCampaign(campaign.id);
+      if (refreshed) {
+        setHtmlHistoryPreview(refreshed);
+      }
+      void queryClient.invalidateQueries({ queryKey: ['email-campaigns'] });
+      void queryClient.invalidateQueries({ queryKey: ['email-marketing-overview'] });
+      void queryClient.invalidateQueries({ queryKey: ['email-campaign-delivery', campaign.id] });
+
+      const sent = result.sent_count ?? refreshed?.sent_count ?? 0;
+      const failed = result.failed_count ?? refreshed?.failed_count ?? 0;
+      if (result.incomplete) {
+        toast.message(`Retried a chunk — ${sent} delivered so far. Tap Retry again if anyone remains.`);
+      } else if (failed > 0) {
+        toast.warning(`Retry finished. ${sent} delivered, ${failed} failed.`);
+      } else {
+        toast.success(`Retry complete. ${sent} delivered.`);
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Retry failed';
+      toast.error(message);
+    } finally {
+      setHtmlRetrying(false);
     }
   };
 
@@ -652,7 +750,7 @@ export default function AdminSenderPage() {
         <div>
           <h2 className="text-base font-semibold tracking-tight">Recent sends</h2>
           <p className={cn('mt-0.5 text-sm', adminMutedTextClass(isDark))}>
-            Preview past broadcasts and campaigns, or resend to missing contacts.
+            Preview past broadcasts and campaigns, retry remaining HTML recipients, or email new signups.
           </p>
         </div>
         <div className="grid gap-6 lg:grid-cols-2">
@@ -728,6 +826,11 @@ export default function AdminSenderPage() {
                         {new Date(campaign.created_at).toLocaleString()}
                         {campaign.template_name ? ` • ${campaign.template_name}` : ''}
                       </p>
+                      {campaign.sent_count + campaign.failed_count < campaign.recipient_count ? (
+                        <p className="mt-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+                          Incomplete — open to Retry remaining
+                        </p>
+                      ) : null}
                     </div>
                     <p className="shrink-0 text-sm tabular-nums">
                       Sent {campaign.sent_count}/{campaign.recipient_count}
@@ -765,6 +868,7 @@ export default function AdminSenderPage() {
       <HtmlCampaignPreviewModal
         open={!!htmlHistoryPreview}
         onClose={() => setHtmlHistoryPreview(null)}
+        campaignId={htmlHistoryPreview?.id}
         subject={htmlHistoryPreview?.subject ?? ''}
         htmlBody={htmlHistoryPreview?.html_body ?? ''}
         description={
@@ -777,6 +881,8 @@ export default function AdminSenderPage() {
         contacts={contactList}
         failedCount={htmlHistoryPreview?.failed_count ?? 0}
         onSelectMissingRecipients={handleHtmlResendToMissing}
+        onRetryRemaining={() => void handleHtmlRetryRemaining()}
+        retrying={htmlRetrying}
       />
 
       <BroadcastSendFlowModal
@@ -808,6 +914,7 @@ export default function AdminSenderPage() {
         currentSendEmail={htmlCurrentSendEmail}
         sendInfo={htmlSendInfo}
         confirmTitle="Send HTML campaign?"
+        serverBacked
         onConfirmSend={() => void handleConfirmHtmlSend()}
         onCancelSend={cancelHtmlSend}
         onClose={closeHtmlSendFlow}

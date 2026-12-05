@@ -2,8 +2,9 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 
 export interface HtmlCampaignPayload {
-  subject: string;
-  html_body: string;
+  campaign_id?: string;
+  subject?: string;
+  html_body?: string;
   template_name?: string;
   recipient_user_ids?: string[];
   recipient_emails?: string[];
@@ -11,13 +12,20 @@ export interface HtmlCampaignPayload {
   skip_history?: boolean;
   tracking_token?: string;
   smtp_account_id?: string | null;
+  retry_unsent?: boolean;
 }
 
 export interface HtmlCampaignResult {
   ok: boolean;
+  campaign_id?: string | null;
   recipient_count: number;
   sent_count?: number;
   failed_count?: number;
+  sent_this_run?: number;
+  failed_this_run?: number;
+  skipped_already_sent?: number;
+  remaining_count?: number;
+  incomplete?: boolean;
   failures?: string[];
   from?: string;
 }
@@ -59,6 +67,60 @@ async function readFunctionErrorMessage(error: unknown, data: unknown) {
   return 'Failed to send HTML campaign';
 }
 
+async function syncCampaignCountsFromTracking(campaigns: EmailCampaignRecord[]): Promise<EmailCampaignRecord[]> {
+  if (!campaigns.length) return campaigns;
+
+  const ids = campaigns.map((campaign) => campaign.id);
+  const { data, error } = await supabase
+    .from('email_marketing_sends')
+    .select('source_id, send_status')
+    .eq('source_type', 'campaign')
+    .in('source_id', ids);
+
+  if (error) {
+    if (error.message.includes('email_marketing_sends')) return campaigns;
+    throw error;
+  }
+
+  const stats = new Map<string, { sent: number; failed: number }>();
+  for (const row of data ?? []) {
+    const key = String((row as { source_id: string }).source_id);
+    const current = stats.get(key) ?? { sent: 0, failed: 0 };
+    if ((row as { send_status: string }).send_status === 'sent') current.sent += 1;
+    if ((row as { send_status: string }).send_status === 'failed') current.failed += 1;
+    stats.set(key, current);
+  }
+
+  const updates: PromiseLike<unknown>[] = [];
+  const enriched = campaigns.map((campaign) => {
+    const tracked = stats.get(campaign.id);
+    if (!tracked) return campaign;
+
+    const sentCount = Math.max(campaign.sent_count ?? 0, tracked.sent);
+    const failedCount = Math.max(campaign.failed_count ?? 0, tracked.failed);
+    if (sentCount !== campaign.sent_count || failedCount !== campaign.failed_count) {
+      updates.push(
+        supabase
+          .from('email_campaigns')
+          .update({ sent_count: sentCount, failed_count: failedCount } as never)
+          .eq('id', campaign.id),
+      );
+    }
+
+    return {
+      ...campaign,
+      sent_count: sentCount,
+      failed_count: failedCount,
+    };
+  });
+
+  if (updates.length) {
+    void Promise.allSettled(updates);
+  }
+
+  return enriched;
+}
+
 export const htmlCampaignService = {
   async send(payload: HtmlCampaignPayload): Promise<HtmlCampaignResult> {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
@@ -75,6 +137,49 @@ export const htmlCampaignService = {
     }
 
     return data as HtmlCampaignResult;
+  },
+
+  /**
+   * Runs server-side send chunks until complete (or aborted).
+   * One edge invoke per chunk — not one per recipient — to keep free-trial usage low.
+   */
+  async sendCampaignToCompletion(
+    campaignId: string,
+    options: {
+      smtp_account_id?: string | null;
+      signal?: AbortSignal;
+      onProgress?: (result: HtmlCampaignResult) => void;
+    } = {},
+  ): Promise<HtmlCampaignResult> {
+    let lastResult: HtmlCampaignResult = {
+      ok: true,
+      campaign_id: campaignId,
+      recipient_count: 0,
+      sent_count: 0,
+      failed_count: 0,
+      incomplete: true,
+    };
+
+    // Safety cap: ~200 recipients / ~80 per chunk ⇒ a few continues is enough.
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      if (options.signal?.aborted) {
+        break;
+      }
+
+      lastResult = await this.send({
+        campaign_id: campaignId,
+        skip_history: true,
+        retry_unsent: true,
+        smtp_account_id: options.smtp_account_id ?? null,
+      });
+      options.onProgress?.(lastResult);
+
+      if (!lastResult.incomplete) {
+        return lastResult;
+      }
+    }
+
+    return lastResult;
   },
 
   async createCampaignDraft(input: {
@@ -122,6 +227,17 @@ export const htmlCampaignService = {
     if (error) throw error;
   },
 
+  async getCampaign(campaignId: string): Promise<EmailCampaignRecord | null> {
+    const { data, error } = await supabase
+      .from('email_campaigns')
+      .select('*')
+      .eq('id', campaignId)
+      .maybeSingle();
+
+    if (error) throw error;
+    return (data as EmailCampaignRecord | null) ?? null;
+  },
+
   async recordCampaign(input: {
     subject: string;
     html_body: string;
@@ -166,6 +282,6 @@ export const htmlCampaignService = {
       throw error;
     }
 
-    return (data ?? []) as EmailCampaignRecord[];
+    return syncCampaignCountsFromTracking((data ?? []) as EmailCampaignRecord[]);
   },
 };

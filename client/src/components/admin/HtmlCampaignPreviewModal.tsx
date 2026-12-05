@@ -1,15 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Mail, Users, X } from 'lucide-react';
 import { EmailSendRecipientsPanel } from '@/components/admin/EmailSendRecipientsPanel';
 import type { BroadcastContact } from '@/components/admin/BroadcastRecipientPicker';
 import { useTheme } from '@/hooks/useTheme';
 import { adminIconButtonClass, adminModalOverlayClass } from '@/lib/admin-theme';
 import { prepareEmailPreviewHtml } from '@/lib/email-branding';
+import { marketingTrackingService } from '@/services';
 import { cn } from '@/lib/utils';
 
 interface HtmlCampaignPreviewModalProps {
   open: boolean;
   onClose: () => void;
+  campaignId?: string;
   subject: string;
   htmlBody: string;
   description?: string;
@@ -18,11 +21,14 @@ interface HtmlCampaignPreviewModalProps {
   contacts?: BroadcastContact[];
   failedCount?: number;
   onSelectMissingRecipients?: (ids: string[]) => void;
+  onRetryRemaining?: () => void;
+  retrying?: boolean;
 }
 
 export function HtmlCampaignPreviewModal({
   open,
   onClose,
+  campaignId,
   subject,
   htmlBody,
   description,
@@ -31,11 +37,24 @@ export function HtmlCampaignPreviewModal({
   contacts = [],
   failedCount = 0,
   onSelectMissingRecipients,
+  onRetryRemaining,
+  retrying = false,
 }: HtmlCampaignPreviewModalProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const [tab, setTab] = useState<'preview' | 'recipients'>('preview');
   const previewHtml = useMemo(() => prepareEmailPreviewHtml(htmlBody), [htmlBody]);
+
+  const { data: deliverySends = [] } = useQuery({
+    queryKey: ['email-campaign-delivery', campaignId],
+    queryFn: () => marketingTrackingService.getSendsForBatch('campaign', campaignId!),
+    enabled: open && Boolean(campaignId),
+    staleTime: 10_000,
+  });
+
+  useEffect(() => {
+    if (!open) setTab('preview');
+  }, [open]);
 
   if (!open) return null;
 
@@ -103,7 +122,10 @@ export function HtmlCampaignPreviewModal({
               recipientEmails={recipientEmails}
               contacts={contacts}
               failedCount={failedCount}
+              deliverySends={deliverySends}
               onSelectMissing={onSelectMissingRecipients}
+              onRetryRemaining={onRetryRemaining}
+              retrying={retrying}
               isDark={isDark}
             />
           )}
