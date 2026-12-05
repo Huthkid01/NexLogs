@@ -553,8 +553,16 @@ export const couponService = {
 };
 
 export const storageService = {
-  async uploadFile(bucket: string, path: string, file: File): Promise<string> {
-    const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: true });
+  async uploadFile(
+    bucket: string,
+    path: string,
+    file: File,
+    options?: { contentType?: string; upsert?: boolean },
+  ): Promise<string> {
+    const { error } = await supabase.storage.from(bucket).upload(path, file, {
+      upsert: options?.upsert ?? true,
+      contentType: options?.contentType || file.type || undefined,
+    });
     if (error) throw error;
     const { data } = supabase.storage.from(bucket).getPublicUrl(path);
     return data.publicUrl;

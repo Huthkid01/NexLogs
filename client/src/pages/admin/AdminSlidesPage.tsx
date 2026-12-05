@@ -97,22 +97,20 @@ export default function AdminSlidesPage() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please upload an image file.');
-      event.target.value = '';
-      return;
-    }
-
     setUploading(true);
     try {
+      const { assertSafeImageFile } = await import('@/lib/safe-image-upload');
+      await assertSafeImageFile(file);
       const optimized = await normalizeSlideImage(file);
       setForm((current) => ({
         ...current,
         imageUrl: optimized,
       }));
       toast.success(`Image resized to ${SLIDE_BANNER_WIDTH}×${SLIDE_BANNER_HEIGHT} for all devices.`);
-    } catch {
-      toast.error('Could not process that image. Try another file.');
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Could not process that image. Try another JPG, PNG, WEBP, or GIF.',
+      );
     } finally {
       setUploading(false);
       event.target.value = '';
@@ -312,7 +310,13 @@ export default function AdminSlidesPage() {
                   placeholder="Paste image URL or upload below..."
                   className="border-slate-600 bg-slate-700 text-white placeholder:text-slate-400"
                 />
-                <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleUpload} />
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif"
+                  className="hidden"
+                  onChange={handleUpload}
+                />
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}

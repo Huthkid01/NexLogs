@@ -106,10 +106,13 @@ export default function AdminCategoriesPage() {
       let imageUrl = payload.image_url || getCategoryIconPath({ name: payload.name, slug }) || null;
 
       if (uploadFile) {
+        const { assertSafeImageFile, buildSafeImageObjectPath } = await import('@/lib/safe-image-upload');
+        const safe = await assertSafeImageFile(uploadFile);
         imageUrl = await storageService.uploadFile(
           'category-icons',
-          `${slug}/${Date.now()}-${uploadFile.name}`,
+          buildSafeImageObjectPath(slug, safe.extension),
           uploadFile,
+          { contentType: safe.mime },
         );
       }
 
@@ -178,13 +181,20 @@ export default function AdminCategoriesPage() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please upload an image file.');
-      return;
-    }
-
-    setIconFile(file);
-    setIconPreviewUrl(URL.createObjectURL(file));
+    void (async () => {
+      try {
+        const { assertSafeImageFile } = await import('@/lib/safe-image-upload');
+        await assertSafeImageFile(file);
+        setIconFile(file);
+        setIconPreviewUrl(URL.createObjectURL(file));
+      } catch (error) {
+        setIconFile(null);
+        setIconPreviewUrl(null);
+        toast.error(error instanceof Error ? error.message : 'Please upload a JPG, PNG, WEBP, or GIF.');
+      } finally {
+        event.target.value = '';
+      }
+    })();
   };
 
   const submitCategory = (event: { preventDefault: () => void }) => {
@@ -391,7 +401,12 @@ export default function AdminCategoriesPage() {
                             )}>
                               <Upload className="h-4 w-4" />
                               Choose image
-                              <input type="file" accept="image/*" className="hidden" onChange={handleIconUpload} />
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif"
+                                className="hidden"
+                                onChange={handleIconUpload}
+                              />
                             </label>
                           </div>
                         </div>
