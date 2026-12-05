@@ -18,6 +18,7 @@ coverage/
 .vscode/
 .idea/
 client/dist/
+client/tmp/
 .supabase-home/
 .supabase-access-token
 supabase/.temp/

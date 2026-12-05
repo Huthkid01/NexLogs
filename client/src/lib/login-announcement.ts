@@ -51,7 +51,7 @@ const DEFAULT_DECEMBER_ANNOUNCEMENT: LoginAnnouncementContent = {
 
 /**
  * Dec 1–6: tease the upcoming sale.
- * Dec 7–11: live sale from ₦1,000.
+ * Dec 7–11: live sale — discounted social logs from as low as ₦1,000 upward.
  * After Dec 11 (and any other time): original December greeting.
  */
 export function getLoginAnnouncement(now: Date = new Date()): LoginAnnouncementContent {
@@ -61,7 +61,7 @@ export function getLoginAnnouncement(now: Date = new Date()): LoginAnnouncementC
   if (month === 11 && day >= 7 && day <= 11) {
     return {
       title: 'Social Logs Sale is live',
-      body: 'Get social logs from as low as ₦1,000 — now through December 11. Browse the marketplace and grab what you need.',
+      body: 'Discounted prices on products from as low as ₦1,000 upward — now through December 11.',
       ctaLabel: 'Shop now',
       ctaHref: '/marketplace',
     };
@@ -70,7 +70,7 @@ export function getLoginAnnouncement(now: Date = new Date()): LoginAnnouncementC
   if (month === 11 && day < 7) {
     return {
       title: 'Special discount coming',
-      body: 'A special Social Logs Sale is coming December 7 to 11. All social logs from as low as ₦1,000 — get ready on Nexlogs.',
+      body: 'Social Logs Sale lands December 7 to 11. Discounted prices on products from as low as ₦1,000 upward.',
       ctaLabel: 'Browse marketplace',
       ctaHref: '/marketplace',
     };

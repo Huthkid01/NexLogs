@@ -143,12 +143,12 @@ export const HTML_CAMPAIGN_TEMPLATES: HtmlCampaignTemplate[] = [
     name: 'December Social Logs Sale — coming soon (Dec 7–11)',
     category: 'marketing',
     description:
-      'Advance notice that the Dec 7–11 sale is coming — all social logs from ₦1,000. Send before Monday.',
+      'Advance notice for Dec 7–11 — discounted product prices from as low as ₦1,000 upward.',
     defaultSubject: `${APP_NAME} update — Social Logs Sale, December 7 to 11`,
     html: buildCompanyLetterHtml({
       title: 'Social Logs Sale',
       eyebrow: 'A quick update for our users · December 7 – 11',
-      preheader: `${APP_NAME} Social Logs Sale runs December 7 to 11. All social logs from ₦1,000 on ${siteHost}.`,
+      preheader: `${APP_NAME} Social Logs Sale runs December 7 to 11. Discounted prices on products from as low as ₦1,000 upward.`,
       bodyHtml: `
               <p style="margin:0 0 16px;">Hello {{name}},</p>
               <p style="margin:0 0 16px;">
@@ -160,9 +160,8 @@ export const HTML_CAMPAIGN_TEMPLATES: HtmlCampaignTemplate[] = [
                 is coming up from <strong>December 7 to 11</strong>.
               </p>
               <p style="margin:0 0 16px;">
-                During this period, all social logs will be available
-                at discounted prices, with offers starting from
-                <strong style="color:#f26522;">₦1,000</strong>.
+                During this period, products will be available at discounted prices from as low as
+                <strong style="color:#f26522;">₦1,000</strong> upward.
               </p>
               <p style="margin:0 0 16px;">
                 Instagram, Facebook, TikTok, and more — visit the marketplace to check
@@ -184,21 +183,21 @@ export const HTML_CAMPAIGN_TEMPLATES: HtmlCampaignTemplate[] = [
     name: 'December Social Logs Sale — LIVE (send Monday)',
     category: 'marketing',
     description:
-      'Sale-is-live letter for Monday Dec 7 — all social logs from as low as ₦1,000 through Dec 11. Seasonal logo + orange CTA.',
-    defaultSubject: `${APP_NAME} — Social Logs Sale is live from ₦1,000`,
+      'Sale-is-live letter for Monday Dec 7 — discounted product prices from as low as ₦1,000 upward through Dec 11.',
+    defaultSubject: `${APP_NAME} — Social Logs Sale is live · from ₦1,000`,
     html: buildCompanyLetterHtml({
       title: 'Social Logs Sale is live',
-      eyebrow: 'Now through December 11 · All social logs',
-      preheader: `${APP_NAME} Social Logs Sale is live. Get social logs from as low as ₦1,000 through December 11.`,
+      eyebrow: 'Now through December 11 · Discounted prices',
+      preheader: `${APP_NAME} Social Logs Sale is live. Discounted prices on products from as low as ₦1,000 upward through December 11.`,
       bodyHtml: `
               <p style="margin:0 0 16px;">Hello {{name}},</p>
               <p style="margin:0 0 16px;">
                 The <strong>${APP_NAME} Social Logs Sale</strong> is now live.
               </p>
               <p style="margin:0 0 16px;">
-                From today through <strong>December 11</strong>, all social logs are available
-                at discounted prices, with offers starting from as low as
-                <strong style="color:#f26522;">₦1,000</strong>.
+                From today through <strong>December 11</strong>, products are available at
+                discounted prices from as low as
+                <strong style="color:#f26522;">₦1,000</strong> upward.
               </p>
               <p style="margin:0 0 16px;">
                 Instagram, Facebook, TikTok, and more are ready on the marketplace.
