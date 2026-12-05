@@ -1,6 +1,8 @@
 /**
  * Normalize emails the same way as public.canonicalize_email in Postgres.
- * Gmail: strip +tags, remove dots, map googlemail.com → gmail.com.
+ * - All providers: strip +tag aliases (name+promo@…)
+ * - Gmail only: remove dots and map googlemail.com → gmail.com
+ *   (other providers treat dots as a different address)
  */
 export function canonicalizeEmail(email: string): string {
   const normalized = email.trim().toLowerCase();

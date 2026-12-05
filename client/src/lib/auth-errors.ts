@@ -36,7 +36,7 @@ export function getUserSignUpMessage(message: string) {
     || normalized.includes('an account with this email already exists')
     || normalized.includes('unique_violation')
   ) {
-    return 'An account with this email already exists. Gmail aliases (like name+tag@gmail.com or dots in the name) count as the same inbox — try signing in instead.';
+    return 'An account with this email already exists. Aliases like name+tag@… count as the same inbox on any provider (and Gmail also treats dots as the same address) — try signing in instead.';
   }
 
   if (
