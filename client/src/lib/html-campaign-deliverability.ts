@@ -6,6 +6,7 @@ import {
   scrubSpamFromText,
   sentenceCaseSubject,
 } from '@/lib/spam-content-filter';
+import { sanitizeMarketingEmailHtml } from '@/lib/sanitize-email-html';
 
 function uppercaseRatio(value: string) {
   const letters = value.replace(/[^a-zA-Z]/g, '');
@@ -22,11 +23,7 @@ export function sanitizeHtmlCampaignSubject(subject: string) {
 }
 
 export function sanitizeHtmlCampaignBody(html: string) {
-  const withoutScripts = html
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .trim()
-    .slice(0, 100000);
-  return scrubSpamFromHtml(withoutScripts).text;
+  return scrubSpamFromHtml(sanitizeMarketingEmailHtml(html)).text;
 }
 
 function htmlToPlainText(html: string) {
@@ -55,12 +52,7 @@ export function runHtmlCampaignDeliverabilityChecks(options: {
   recipientCount: number;
 }) {
   const subjectScrub = scrubSpamFromText(options.subject);
-  const htmlScrub = scrubSpamFromHtml(
-    options.htmlBody
-      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-      .trim()
-      .slice(0, 100000),
-  );
+  const htmlScrub = scrubSpamFromHtml(sanitizeMarketingEmailHtml(options.htmlBody));
   const subject = sentenceCaseSubject(subjectScrub.text)
     .replace(/!{2,}/g, '!')
     .slice(0, 180);

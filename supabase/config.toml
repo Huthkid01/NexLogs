@@ -16,11 +16,18 @@ verify_jwt = false
 [functions.send-transactional-email]
 verify_jwt = false
 
+# Admin email tools: gateway JWT + in-function requireAdmin (defense in depth).
 [functions.send-admin-broadcast-email]
-verify_jwt = false
+verify_jwt = true
+
+[functions.send-admin-html-campaign]
+verify_jwt = true
 
 [functions.manage-marketing-smtp]
-verify_jwt = false
+verify_jwt = true
+
+[functions.marketing-send-pace]
+verify_jwt = true
 
 [functions.process-marketing-unsubscribe]
 verify_jwt = false
