@@ -594,7 +594,8 @@ export default function AdminSenderPage() {
 
       let remainingRecipients: MarketingSendRecipient[] = [];
       if (listsEmpty) {
-        // Prefer tracking rows that never completed, then fill gaps from contacts not delivered.
+        // Prefer tracking rows that never completed, then include contacts not delivered yet
+        // (including people who signed up after the original "send to all" finished).
         const unfinishedFromTracking = deliverySends
           .filter((send) => send.send_status !== 'sent')
           .map((send) => {
@@ -611,7 +612,7 @@ export default function AdminSenderPage() {
         const neverAttempted = contactList
           .filter((contact) => {
             const email = contact.email.trim().toLowerCase();
-            return !delivered.has(email) && !unfinishedEmails.has(email);
+            return Boolean(email) && !delivered.has(email) && !unfinishedEmails.has(email);
           })
           .map((contact) => ({
             email: contact.email.trim().toLowerCase(),
@@ -619,12 +620,11 @@ export default function AdminSenderPage() {
             displayName: contact.fullName,
           }));
 
-        // Cap to the known remaining gap so we don't list every current contact.
-        const remainingGap = Math.max(0, campaign.recipient_count - delivered.size);
-        remainingRecipients = [...unfinishedFromTracking, ...neverAttempted].slice(
-          0,
-          Math.max(remainingGap, unfinishedFromTracking.length),
-        );
+        const byEmail = new Map<string, MarketingSendRecipient>();
+        for (const row of [...unfinishedFromTracking, ...neverAttempted]) {
+          if (!byEmail.has(row.email)) byEmail.set(row.email, row);
+        }
+        remainingRecipients = [...byEmail.values()];
       } else {
         const intended = resolveMarketingSendRecipients(
           contactList,
@@ -632,9 +632,24 @@ export default function AdminSenderPage() {
           campaign.recipient_emails ?? [],
           false,
         );
-        remainingRecipients = intended.filter(
+        const intendedRemaining = intended.filter(
           (recipient) => !delivered.has(recipient.email.trim().toLowerCase()),
         );
+        // Also allow retrying new signups who were never on the stored campaign list.
+        const intendedEmails = new Set(
+          intended.map((recipient) => recipient.email.trim().toLowerCase()),
+        );
+        const newSignups = contactList
+          .filter((contact) => {
+            const email = contact.email.trim().toLowerCase();
+            return Boolean(email) && !intendedEmails.has(email) && !delivered.has(email);
+          })
+          .map((contact) => ({
+            email: contact.email.trim().toLowerCase(),
+            userId: contact.id,
+            displayName: contact.fullName,
+          }));
+        remainingRecipients = [...intendedRemaining, ...newSignups];
       }
 
       if (!remainingRecipients.length) {
@@ -662,10 +677,21 @@ export default function AdminSenderPage() {
         });
       }, 2500);
 
+      const retryUserIds = remainingRecipients
+        .map((recipient) => recipient.userId)
+        .filter((id): id is string => Boolean(id));
+      const retryExternalEmails = remainingRecipients
+        .filter((recipient) => !recipient.userId)
+        .map((recipient) => recipient.email);
+
       const result = await htmlCampaignService.sendCampaignToCompletion(campaign.id, {
         smtp_account_id:
           selectedSmtpAccountId === DEFAULT_MARKETING_SMTP_ID ? null : selectedSmtpAccountId,
+        // Empty-list campaigns: re-resolve all contacts and skip already delivered.
+        // Stored-list campaigns: pass remaining + new signups so they are included.
         send_to_all: listsEmpty || undefined,
+        recipient_user_ids: listsEmpty ? undefined : retryUserIds,
+        recipient_emails: listsEmpty ? undefined : retryExternalEmails,
         signal: abortController.signal,
         onProgress: () => {
           void refreshHtmlProgressFromServer(campaign.id, remainingRecipients, {

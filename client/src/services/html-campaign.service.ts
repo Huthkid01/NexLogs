@@ -148,6 +148,9 @@ export const htmlCampaignService = {
     options: {
       smtp_account_id?: string | null;
       send_to_all?: boolean;
+      /** Override campaign list (e.g. retry remaining + new signups). */
+      recipient_user_ids?: string[];
+      recipient_emails?: string[];
       signal?: AbortSignal;
       onProgress?: (result: HtmlCampaignResult) => void;
     } = {},
@@ -172,6 +175,8 @@ export const htmlCampaignService = {
         skip_history: true,
         retry_unsent: true,
         send_to_all: options.send_to_all,
+        recipient_user_ids: options.recipient_user_ids,
+        recipient_emails: options.recipient_emails,
         smtp_account_id: options.smtp_account_id ?? null,
       });
       options.onProgress?.(lastResult);

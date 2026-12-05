@@ -195,10 +195,15 @@ export function EmailSendRecipientsPanel({
   );
 
   const missingContacts = useMemo(() => {
-    // When the original list wasn't stored, "new contacts" isn't meaningful — Remaining covers gaps.
-    if (listsEmpty) return [];
+    if (listsEmpty) {
+      // Send-to-all with no stored IDs: "new" = contacts with no delivery row yet.
+      return contacts.filter((contact) => {
+        const email = contact.email.trim().toLowerCase();
+        return Boolean(email) && !deliveryByEmail.has(email);
+      });
+    }
     return contacts.filter((contact) => !recipientSet.has(contact.id));
-  }, [contacts, recipientSet, listsEmpty]);
+  }, [contacts, recipientSet, listsEmpty, deliveryByEmail]);
 
   const activeList = view === 'delivered' ? deliveredContacts : view === 'remaining' ? remainingContacts : missingContacts;
 
@@ -282,7 +287,7 @@ export function EmailSendRecipientsPanel({
           {listsEmpty && hasDeliveryTracking ? (
             <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:border-[#22324a] dark:bg-[#0b1728] dark:text-slate-300">
               This campaign was started as “send to all” without saving the recipient ID list. Remaining
-              shows contacts not delivered yet so you can retry the rest.
+              includes undelivered rows and people who signed up after — Retry emails only those contacts.
             </p>
           ) : null}
 
@@ -290,7 +295,8 @@ export function EmailSendRecipientsPanel({
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-900/50 dark:bg-amber-950/30">
               <p className="text-sm text-amber-900 dark:text-amber-200">
                 {remainingCount} contact{remainingCount === 1 ? '' : 's'} still need delivery (network drop,
-                pending, or failed). Retry sends only the remaining ones on the server.
+                pending, failed, or signed up after this send). Retry emails only those people — already
+                delivered contacts are skipped.
               </p>
               <Button
                 type="button"
@@ -311,21 +317,24 @@ export function EmailSendRecipientsPanel({
             </p>
           )}
 
-          {view === 'missing' && missingContacts.length > 0 && onSelectMissing && (
+          {view === 'missing' && missingContacts.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 dark:border-sky-900/50 dark:bg-sky-950/30">
               <p className="text-sm text-sky-900 dark:text-sky-200">
-                These users signed up after your last send or were not included. Load them in the composer
-                to email them separately.
+                {listsEmpty
+                  ? 'These users signed up after this send (or were never attempted). Use Retry above to email them with this same campaign.'
+                  : 'These users signed up after your last send or were not included. Retry includes them, or add them to the composer.'}
               </p>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="shrink-0 border-sky-300 bg-white hover:bg-sky-100 dark:border-sky-800 dark:bg-transparent"
-                onClick={() => onSelectMissing(missingContacts.map((contact) => contact.id))}
-              >
-                Add {missingContacts.length} to To field
-              </Button>
+              {onSelectMissing ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0 border-sky-300 bg-white hover:bg-sky-100 dark:border-sky-800 dark:bg-transparent"
+                  onClick={() => onSelectMissing(missingContacts.map((contact) => contact.id))}
+                >
+                  Add {missingContacts.length} to To field
+                </Button>
+              ) : null}
             </div>
           )}
 
