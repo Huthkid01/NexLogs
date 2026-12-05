@@ -9,6 +9,8 @@ interface EmailSendRecipientsPanelProps {
   recipientUserIds: string[];
   recipientEmails?: string[];
   contacts: BroadcastContact[];
+  /** Campaign/broadcast intended size — used when the stored ID list is empty. */
+  recipientCount?: number;
   failedCount?: number;
   deliverySends?: EmailMarketingSend[];
   onSelectMissing?: (ids: string[]) => void;
@@ -51,6 +53,7 @@ export function EmailSendRecipientsPanel({
   recipientUserIds,
   recipientEmails = [],
   contacts,
+  recipientCount = 0,
   failedCount = 0,
   deliverySends = [],
   onSelectMissing,
@@ -91,6 +94,7 @@ export function EmailSendRecipientsPanel({
   }, [deliverySends]);
 
   const hasDeliveryTracking = deliverySends.length > 0;
+  const listsEmpty = recipientUserIds.length === 0 && recipientEmails.length === 0;
 
   const intendedRecipients = useMemo<RecipientRow[]>(() => {
     // Without per-recipient tracking (older/product broadcasts), treat the recorded list as delivered.
@@ -100,12 +104,18 @@ export function EmailSendRecipientsPanel({
       const contact = contactById.get(id);
       const email = (contact?.email || '').trim().toLowerCase();
       const tracked = email ? deliveryByEmail.get(email) : undefined;
+      // Match tracking by user id when email isn't in the contact list yet.
+      const trackedByUser =
+        !tracked && id
+          ? deliverySends.find((send) => send.recipient_user_id === id)
+          : undefined;
+      const resolved = tracked ?? trackedByUser;
       return {
         id,
-        email: contact?.email || email || id,
-        fullName: contact?.fullName || email.split('@')[0] || 'Contact',
-        status: (tracked?.send_status as DeliveryStatus | undefined) ?? fallbackStatus,
-        error: tracked?.send_error,
+        email: contact?.email || resolved?.recipient_email || email || id,
+        fullName: contact?.fullName || (resolved?.recipient_email || email).split('@')[0] || 'Contact',
+        status: (resolved?.send_status as DeliveryStatus | undefined) ?? fallbackStatus,
+        error: resolved?.send_error,
       };
     });
 
@@ -139,6 +149,28 @@ export function EmailSendRecipientsPanel({
       });
     }
 
+    // Recover older "send to all" drafts: empty ID list but incomplete delivery.
+    if (listsEmpty && hasDeliveryTracking) {
+      const deliveredEmails = new Set(
+        [...deliveryByEmail.entries()]
+          .filter(([, row]) => row.send_status === 'sent')
+          .map(([email]) => email),
+      );
+      for (const contact of contacts) {
+        const email = contact.email.trim().toLowerCase();
+        if (!email || deliveredEmails.has(email) || known.has(email)) continue;
+        const tracked = deliveryByEmail.get(email);
+        extras.push({
+          id: contact.id,
+          email,
+          fullName: contact.fullName,
+          status: (tracked?.send_status as DeliveryStatus | undefined) ?? 'queued',
+          error: tracked?.send_error,
+        });
+        known.add(email);
+      }
+    }
+
     return [...fromUsers, ...fromExternal, ...extras];
   }, [
     recipientUserIds,
@@ -146,7 +178,10 @@ export function EmailSendRecipientsPanel({
     contactById,
     contactByEmail,
     deliveryByEmail,
+    deliverySends,
     hasDeliveryTracking,
+    listsEmpty,
+    contacts,
   ]);
 
   const deliveredContacts = useMemo(
@@ -160,8 +195,10 @@ export function EmailSendRecipientsPanel({
   );
 
   const missingContacts = useMemo(() => {
+    // When the original list wasn't stored, "new contacts" isn't meaningful — Remaining covers gaps.
+    if (listsEmpty) return [];
     return contacts.filter((contact) => !recipientSet.has(contact.id));
-  }, [contacts, recipientSet]);
+  }, [contacts, recipientSet, listsEmpty]);
 
   const activeList = view === 'delivered' ? deliveredContacts : view === 'remaining' ? remainingContacts : missingContacts;
 
@@ -176,7 +213,11 @@ export function EmailSendRecipientsPanel({
   }, [activeList, query]);
 
   const hasRecipientLog = recipientUserIds.length > 0 || recipientEmails.length > 0 || deliverySends.length > 0;
-  const remainingCount = remainingContacts.length;
+  const deliveredCount = deliveredContacts.length;
+  const remainingFromList = remainingContacts.length;
+  const remainingFromCount = Math.max(0, recipientCount - deliveredCount);
+  const remainingCount = Math.max(remainingFromList, remainingFromCount);
+  const showRetry = Boolean(onRetryRemaining) && remainingCount > 0;
   const reportedFailures = Math.max(
     failedCount,
     remainingContacts.filter((row) => row.status === 'failed').length,
@@ -216,7 +257,7 @@ export function EmailSendRecipientsPanel({
               )}
             >
               <AlertTriangle className="h-4 w-4" />
-              Remaining ({remainingCount})
+              Remaining ({remainingFromList || remainingCount})
             </button>
             <button
               type="button"
@@ -238,11 +279,18 @@ export function EmailSendRecipientsPanel({
             )}
           </div>
 
-          {view === 'remaining' && remainingCount > 0 && onRetryRemaining && (
+          {listsEmpty && hasDeliveryTracking ? (
+            <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:border-[#22324a] dark:bg-[#0b1728] dark:text-slate-300">
+              This campaign was started as “send to all” without saving the recipient ID list. Remaining
+              shows contacts not delivered yet so you can retry the rest.
+            </p>
+          ) : null}
+
+          {showRetry && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-900/50 dark:bg-amber-950/30">
               <p className="text-sm text-amber-900 dark:text-amber-200">
-                These contacts were not delivered yet (network drop, pending, or failed). Retry sends only
-                the remaining ones on the server.
+                {remainingCount} contact{remainingCount === 1 ? '' : 's'} still need delivery (network drop,
+                pending, or failed). Retry sends only the remaining ones on the server.
               </p>
               <Button
                 type="button"

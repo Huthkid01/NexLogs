@@ -438,12 +438,6 @@ export default function AdminSenderPage() {
     const selection = htmlSendSelectionRef.current;
     const userIds = selection?.userIds ?? htmlRecipientIds;
     const externalEmails = selection?.externalEmails ?? htmlExternalEmails;
-    const recipientPayload = buildMarketingRecipientPayload(
-      contactList,
-      userIds,
-      externalEmails,
-      htmlSendToAll,
-    );
     const recipients = resolveMarketingSendRecipients(
       contactList,
       userIds,
@@ -461,13 +455,18 @@ export default function AdminSenderPage() {
       const subject = htmlDeliverability.sanitizedSubject || htmlSubject.trim();
       const sanitizedHtmlBody = htmlDeliverability.sanitizedHtml || htmlBody;
 
+      // Always persist the concrete recipient list (even for "send to all") so Retry works later.
       batchId = await htmlCampaignService.createCampaignDraft({
         subject,
         html_body: sanitizedHtmlBody,
         template_name: htmlTemplateName,
         recipient_count: recipients.length,
-        recipient_user_ids: recipientPayload.recipient_user_ids,
-        recipient_emails: recipientPayload.recipient_emails,
+        recipient_user_ids: recipients
+          .map((recipient) => recipient.userId)
+          .filter((id): id is string => Boolean(id)),
+        recipient_emails: recipients
+          .filter((recipient) => !recipient.userId)
+          .map((recipient) => recipient.email),
       });
       htmlActiveCampaignIdRef.current = batchId;
 
@@ -562,11 +561,15 @@ export default function AdminSenderPage() {
   const handleHtmlRetryRemaining = async () => {
     if (!htmlHistoryPreview || htmlRetrying) return;
     const campaign = htmlHistoryPreview;
+    const listsEmpty =
+      !(campaign.recipient_user_ids?.length) && !(campaign.recipient_emails?.length);
     setHtmlRetrying(true);
     try {
       const result = await htmlCampaignService.sendCampaignToCompletion(campaign.id, {
         smtp_account_id:
           selectedSmtpAccountId === DEFAULT_MARKETING_SMTP_ID ? null : selectedSmtpAccountId,
+        // Recover older "send to all" drafts that stored count but no ID list.
+        send_to_all: listsEmpty || undefined,
       });
       const refreshed = await htmlCampaignService.getCampaign(campaign.id);
       if (refreshed) {
@@ -878,6 +881,7 @@ export default function AdminSenderPage() {
         }
         recipientUserIds={htmlHistoryPreview?.recipient_user_ids ?? []}
         recipientEmails={htmlHistoryPreview?.recipient_emails ?? []}
+        recipientCount={htmlHistoryPreview?.recipient_count ?? 0}
         contacts={contactList}
         failedCount={htmlHistoryPreview?.failed_count ?? 0}
         onSelectMissingRecipients={handleHtmlResendToMissing}

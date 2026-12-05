@@ -147,6 +147,7 @@ export const htmlCampaignService = {
     campaignId: string,
     options: {
       smtp_account_id?: string | null;
+      send_to_all?: boolean;
       signal?: AbortSignal;
       onProgress?: (result: HtmlCampaignResult) => void;
     } = {},
@@ -170,6 +171,7 @@ export const htmlCampaignService = {
         campaign_id: campaignId,
         skip_history: true,
         retry_unsent: true,
+        send_to_all: options.send_to_all,
         smtp_account_id: options.smtp_account_id ?? null,
       });
       options.onProgress?.(lastResult);

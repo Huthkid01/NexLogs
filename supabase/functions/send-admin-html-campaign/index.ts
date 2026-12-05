@@ -277,7 +277,6 @@ Deno.serve(async (req) => {
 
     const body = (await req.json()) as HtmlCampaignRequest;
     const campaignId = body.campaign_id?.trim() || '';
-    const sendToAll = Boolean(body.send_to_all);
     const skipHistory = Boolean(body.skip_history) || Boolean(campaignId);
     const legacyTrackingToken = body.tracking_token?.trim() ?? '';
     const smtpAccountId = body.smtp_account_id?.trim() || null;
@@ -312,6 +311,16 @@ Deno.serve(async (req) => {
     const requestedRecipientEmails = parseRecipientEmails(
       body.recipient_emails ?? campaign?.recipient_emails ?? [],
     );
+
+    // Older "send to all" drafts stored recipient_count but empty ID arrays.
+    // Recover by treating incomplete campaigns with no stored list as send-to-all.
+    const campaignListsEmpty =
+      Boolean(campaign) &&
+      !(campaign?.recipient_user_ids?.length) &&
+      !(campaign?.recipient_emails?.length);
+    const sendToAll =
+      Boolean(body.send_to_all) ||
+      (campaignListsEmpty && requestedRecipientIds.length === 0 && requestedRecipientEmails.length === 0);
 
     const resolved = await resolveMarketingRecipients(adminClient, {
       sendToAll,

@@ -18,6 +18,7 @@ interface HtmlCampaignPreviewModalProps {
   description?: string;
   recipientUserIds?: string[];
   recipientEmails?: string[];
+  recipientCount?: number;
   contacts?: BroadcastContact[];
   failedCount?: number;
   onSelectMissingRecipients?: (ids: string[]) => void;
@@ -34,6 +35,7 @@ export function HtmlCampaignPreviewModal({
   description,
   recipientUserIds = [],
   recipientEmails = [],
+  recipientCount = 0,
   contacts = [],
   failedCount = 0,
   onSelectMissingRecipients,
@@ -120,6 +122,7 @@ export function HtmlCampaignPreviewModal({
             <EmailSendRecipientsPanel
               recipientUserIds={recipientUserIds}
               recipientEmails={recipientEmails}
+              recipientCount={recipientCount}
               contacts={contacts}
               failedCount={failedCount}
               deliverySends={deliverySends}
