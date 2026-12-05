@@ -140,10 +140,10 @@ function buildInboxFriendlyEmailHtml(options: {
 export const HTML_CAMPAIGN_TEMPLATES: HtmlCampaignTemplate[] = [
   {
     id: 'marketing-december-social-logs-sale',
-    name: 'December Social Logs Sale (Dec 7–11)',
+    name: 'December Social Logs Sale — coming soon (Dec 7–11)',
     category: 'marketing',
     description:
-      'Professional Nexlogs company letter for the Dec 7–11 sale — all social logs from ₦1,000. Seasonal logo + orange CTA.',
+      'Advance notice that the Dec 7–11 sale is coming — all social logs from ₦1,000. Send before Monday.',
     defaultSubject: `${APP_NAME} update — Social Logs Sale, December 7 to 11`,
     html: buildCompanyLetterHtml({
       title: 'Social Logs Sale',
@@ -170,6 +170,43 @@ export const HTML_CAMPAIGN_TEMPLATES: HtmlCampaignTemplate[] = [
               </p>
               <p style="margin:0;">
                 We hope you find something useful. Thank you once again for being with us.
+              </p>
+              <p style="margin:20px 0 0;color:#4b5563;">
+                Best regards,<br/>
+                <strong style="color:#111827;">The ${APP_NAME} Team</strong>
+              </p>`,
+      linkLabel: 'Shop now',
+      linkUrl: `${appUrl}/marketplace`,
+    }),
+  },
+  {
+    id: 'marketing-december-social-logs-sale-live',
+    name: 'December Social Logs Sale — LIVE (send Monday)',
+    category: 'marketing',
+    description:
+      'Sale-is-live letter for Monday Dec 7 — all social logs from as low as ₦1,000 through Dec 11. Seasonal logo + orange CTA.',
+    defaultSubject: `${APP_NAME} — Social Logs Sale is live from ₦1,000`,
+    html: buildCompanyLetterHtml({
+      title: 'Social Logs Sale is live',
+      eyebrow: 'Now through December 11 · All social logs',
+      preheader: `${APP_NAME} Social Logs Sale is live. Get social logs from as low as ₦1,000 through December 11.`,
+      bodyHtml: `
+              <p style="margin:0 0 16px;">Hello {{name}},</p>
+              <p style="margin:0 0 16px;">
+                The <strong>${APP_NAME} Social Logs Sale</strong> is now live.
+              </p>
+              <p style="margin:0 0 16px;">
+                From today through <strong>December 11</strong>, all social logs are available
+                at discounted prices, with offers starting from as low as
+                <strong style="color:#f26522;">₦1,000</strong>.
+              </p>
+              <p style="margin:0 0 16px;">
+                Instagram, Facebook, TikTok, and more are ready on the marketplace.
+                Sign in, add wallet funds if your balance is low, then choose what you need.
+                Your details will appear under <strong>My Purchases</strong> after checkout.
+              </p>
+              <p style="margin:0;">
+                Thank you for being with us — we hope you find something useful this week.
               </p>
               <p style="margin:20px 0 0;color:#4b5563;">
                 Best regards,<br/>
