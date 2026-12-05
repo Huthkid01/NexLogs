@@ -139,6 +139,47 @@ function buildInboxFriendlyEmailHtml(options: {
 
 export const HTML_CAMPAIGN_TEMPLATES: HtmlCampaignTemplate[] = [
   {
+    id: 'marketing-december-social-logs-sale',
+    name: 'December Social Logs Sale (Dec 7–11)',
+    category: 'marketing',
+    description:
+      'Professional Nexlogs company letter for the Dec 7–11 sale — all social logs from ₦1,000. Seasonal logo + orange CTA.',
+    defaultSubject: `${APP_NAME} update — Social Logs Sale, December 7 to 11`,
+    html: buildCompanyLetterHtml({
+      title: 'Social Logs Sale',
+      eyebrow: 'A quick update for our users · December 7 – 11',
+      preheader: `${APP_NAME} Social Logs Sale runs December 7 to 11. All social logs from ₦1,000 on ${siteHost}.`,
+      bodyHtml: `
+              <p style="margin:0 0 16px;">Hello {{name}},</p>
+              <p style="margin:0 0 16px;">
+                Thank you for being part of <strong>${APP_NAME}</strong>.
+                We appreciate everyone who continues to use our platform and support us.
+              </p>
+              <p style="margin:0 0 16px;">
+                As December continues, we wanted to let you know that a special sales period
+                is coming up from <strong>December 7 to 11</strong>.
+              </p>
+              <p style="margin:0 0 16px;">
+                During this period, all social logs will be available
+                at discounted prices, with offers starting from
+                <strong style="color:#f26522;">₦1,000</strong>.
+              </p>
+              <p style="margin:0 0 16px;">
+                Instagram, Facebook, TikTok, and more — visit the marketplace to check
+                available products and current prices.
+              </p>
+              <p style="margin:0;">
+                We hope you find something useful. Thank you once again for being with us.
+              </p>
+              <p style="margin:20px 0 0;color:#4b5563;">
+                Best regards,<br/>
+                <strong style="color:#111827;">The ${APP_NAME} Team</strong>
+              </p>`,
+      linkLabel: 'Shop now',
+      linkUrl: `${appUrl}/marketplace`,
+    }),
+  },
+  {
     id: 'marketing-intro',
     name: 'Introduce Nexlogs — inbox-friendly',
     category: 'marketing',
@@ -649,47 +690,6 @@ export const HTML_CAMPAIGN_TEMPLATES: HtmlCampaignTemplate[] = [
                 <strong style="color:#111827;">Team ${APP_NAME}</strong>
               </p>`,
       linkLabel: `Open your ${APP_NAME} account`,
-      linkUrl: `${appUrl}/marketplace`,
-    }),
-  },
-  {
-    id: 'marketing-december-social-logs-sale',
-    name: 'December Social Logs Sale (Dec 7–11)',
-    category: 'marketing',
-    description:
-      'Professional Nexlogs company letter for the Dec 7–11 sale — all social logs from ₦1,000. Seasonal logo + orange CTA.',
-    defaultSubject: `${APP_NAME} update — Social Logs Sale, December 7 to 11`,
-    html: buildCompanyLetterHtml({
-      title: 'Social Logs Sale',
-      eyebrow: 'A quick update for our users · December 7 – 11',
-      preheader: `${APP_NAME} Social Logs Sale runs December 7 to 11. All social logs from ₦1,000 on ${siteHost}.`,
-      bodyHtml: `
-              <p style="margin:0 0 16px;">Hello {{name}},</p>
-              <p style="margin:0 0 16px;">
-                Thank you for being part of <strong>${APP_NAME}</strong>.
-                We appreciate everyone who continues to use our platform and support us.
-              </p>
-              <p style="margin:0 0 16px;">
-                As December continues, we wanted to let you know that a special sales period
-                is coming up from <strong>December 7 to 11</strong>.
-              </p>
-              <p style="margin:0 0 16px;">
-                During this period, all social logs will be available
-                at discounted prices, with offers starting from
-                <strong style="color:#f26522;">₦1,000</strong>.
-              </p>
-              <p style="margin:0 0 16px;">
-                Instagram, Facebook, TikTok, and more — visit the marketplace to check
-                available products and current prices.
-              </p>
-              <p style="margin:0;">
-                We hope you find something useful. Thank you once again for being with us.
-              </p>
-              <p style="margin:20px 0 0;color:#4b5563;">
-                Best regards,<br/>
-                <strong style="color:#111827;">The ${APP_NAME} Team</strong>
-              </p>`,
-      linkLabel: 'Shop now',
       linkUrl: `${appUrl}/marketplace`,
     }),
   },

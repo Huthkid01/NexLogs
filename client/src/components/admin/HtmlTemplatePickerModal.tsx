@@ -29,7 +29,7 @@ export function HtmlTemplatePickerModal({
   onClose,
   onSelect,
 }: HtmlTemplatePickerModalProps) {
-  const [activeCategory, setActiveCategory] = useState<string>('account');
+  const [activeCategory, setActiveCategory] = useState<string>('marketing');
   useModalLock(open, onClose);
 
   const templates = useMemo(
