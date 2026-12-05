@@ -1,18 +1,21 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Sparkles, X } from 'lucide-react';
 import { NexLogsLogo } from '@/components/common/NexLogsLogo';
 import { useModalLock } from '@/hooks/useModalLock';
-import { LOGIN_ANNOUNCEMENT } from '@/lib/login-announcement';
-
-const isExternalCta = /^https?:\/\//i.test(LOGIN_ANNOUNCEMENT.ctaHref);
+import { getLoginAnnouncement } from '@/lib/login-announcement';
 
 interface LoginAnnouncementModalProps {
   open: boolean;
   onClose: () => void;
+  /** Override date for previews/tests. Defaults to today. */
+  now?: Date;
 }
 
-export function LoginAnnouncementModal({ open, onClose }: LoginAnnouncementModalProps) {
+export function LoginAnnouncementModal({ open, onClose, now }: LoginAnnouncementModalProps) {
   useModalLock(open, onClose);
+  const announcement = useMemo(() => getLoginAnnouncement(now ?? new Date()), [now]);
+  const isExternalCta = /^https?:\/\//i.test(announcement.ctaHref);
 
   if (!open) return null;
 
@@ -42,7 +45,7 @@ export function LoginAnnouncementModal({ open, onClose }: LoginAnnouncementModal
           </button>
 
           <div className="flex flex-col items-center text-center">
-            <NexLogsLogo className="h-9" />
+            <NexLogsLogo className="h-9" now={now} />
             <div className="mt-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#fff0e8] text-[#f26522] dark:bg-[#f26522]/15">
               <Sparkles className="h-6 w-6" />
             </div>
@@ -50,10 +53,10 @@ export function LoginAnnouncementModal({ open, onClose }: LoginAnnouncementModal
               id="login-announcement-title"
               className="mt-4 text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100 sm:text-2xl"
             >
-              {LOGIN_ANNOUNCEMENT.title}
+              {announcement.title}
             </h2>
             <p className="mt-2 max-w-sm text-sm leading-relaxed text-gray-600 dark:text-gray-300">
-              {LOGIN_ANNOUNCEMENT.body}
+              {announcement.body}
             </p>
           </div>
         </div>
@@ -61,21 +64,21 @@ export function LoginAnnouncementModal({ open, onClose }: LoginAnnouncementModal
         <div className="space-y-3 px-6 py-5">
           {isExternalCta ? (
             <a
-              href={LOGIN_ANNOUNCEMENT.ctaHref}
+              href={announcement.ctaHref}
               target="_blank"
               rel="noopener noreferrer"
               onClick={onClose}
               className="flex w-full items-center justify-center rounded-xl bg-[#f26522] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#d94e0f]"
             >
-              {LOGIN_ANNOUNCEMENT.ctaLabel}
+              {announcement.ctaLabel}
             </a>
           ) : (
             <Link
-              to={LOGIN_ANNOUNCEMENT.ctaHref}
+              to={announcement.ctaHref}
               onClick={onClose}
               className="flex w-full items-center justify-center rounded-xl bg-[#f26522] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#d94e0f]"
             >
-              {LOGIN_ANNOUNCEMENT.ctaLabel}
+              {announcement.ctaLabel}
             </Link>
           )}
           <button
