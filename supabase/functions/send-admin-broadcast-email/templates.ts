@@ -1,3 +1,4 @@
+import { getEmailLogoUrl } from '../_shared/email-branding.ts';
 import { buildProductMarketplaceUrl } from './product-links.ts';
 
 function escapeHtml(value: string) {
@@ -52,12 +53,34 @@ function emailLayout(options: {
 }) {
   const { appName, appUrl, preheader, title, bodyHtml, ctaLabel, ctaUrl, unsubscribeUrl, isAccountHolder = true } =
     options;
+  const siteHost = appUrl.replace(/^https?:\/\//, '');
+  const logoUrl = getEmailLogoUrl(appUrl);
   const ctaBlock =
     ctaLabel && ctaUrl
-      ? `<p style="margin:20px 0 0;font-size:15px;line-height:1.7;">
-          <a href="${escapeHtml(ctaUrl)}" style="color:#111827;font-weight:700;text-decoration:underline;">${escapeHtml(ctaLabel)}</a>
-        </p>`
+      ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 8px;">
+  <tr>
+    <td style="border-radius:6px;background:#f26522;">
+      <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:700;line-height:1.2;color:#ffffff;text-decoration:none;">
+        ${escapeHtml(ctaLabel)}
+      </a>
+    </td>
+  </tr>
+</table>
+<p style="margin:0;font-size:13px;line-height:1.6;color:#6b7280;">
+  Or visit <a href="${escapeHtml(ctaUrl)}" style="color:#f26522;text-decoration:underline;">${escapeHtml(siteHost)}</a>
+</p>`
       : '';
+
+  const unsubscribeBlock = unsubscribeUrl
+    ? `<br/><br/>
+      ${
+        isAccountHolder
+          ? `You received this because you have an account on ${escapeHtml(appName)}.`
+          : `You received this marketing email from ${escapeHtml(appName)}.`
+      }
+      <br/>
+      <a href="${escapeHtml(unsubscribeUrl)}" style="color:#6b7280;text-decoration:underline;">Unsubscribe from promotional emails</a>`
+    : '';
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -66,46 +89,40 @@ function emailLayout(options: {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(title)}</title>
 </head>
-<body style="margin:0;padding:0;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#111827;">
+<body style="margin:0;padding:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#111827;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f8;">
     <tr>
-      <td align="center" style="padding:24px 16px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;">
+      <td align="center" style="padding:28px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e5e7eb;">
           <tr>
-            <td style="padding:0 0 14px;font-size:13px;line-height:1.6;color:#6b7280;">
-              <a href="${escapeHtml(appUrl)}" style="color:#111827;font-weight:700;text-decoration:none;">${escapeHtml(appName)}</a>
+            <td style="height:4px;line-height:4px;font-size:0;background:#f26522;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:28px 28px 12px;background:#ffffff;">
+              <a href="${escapeHtml(appUrl)}" style="text-decoration:none;">
+                <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(appName)}" width="168" style="display:block;width:168px;max-width:100%;height:auto;border:0;" />
+              </a>
             </td>
           </tr>
           <tr>
-            <td style="padding:0 0 18px;">
-              <h1 style="margin:0;font-size:24px;line-height:1.35;font-weight:700;color:#111827;">${escapeHtml(title)}</h1>
+            <td style="padding:8px 28px 0;">
+              <h1 style="margin:0;font-size:22px;line-height:1.35;font-weight:700;color:#111827;">${escapeHtml(title)}</h1>
             </td>
           </tr>
           <tr>
-            <td style="padding:0;">
+            <td style="padding:18px 28px 28px;font-size:15px;line-height:1.8;color:#374151;">
               ${bodyHtml}
               ${ctaBlock}
             </td>
           </tr>
           <tr>
-            <td style="padding:24px 0 0;border-top:1px solid #e5e7eb;">
-              <p style="margin:0;font-size:12px;line-height:1.6;color:#6b7280;">
-                Questions? <a href="mailto:support@nexlogs.site" style="color:#111827;text-decoration:underline;">support@nexlogs.site</a><br/>
-                © ${new Date().getFullYear()} ${escapeHtml(appName)}.
-              </p>
-              ${
-                unsubscribeUrl
-                  ? `<p style="margin:12px 0 0;font-size:12px;line-height:1.6;color:#6b7280;">
-                ${
-                  isAccountHolder
-                    ? `You received this because you have an account on ${escapeHtml(appName)}.`
-                    : `You received this marketing email from ${escapeHtml(appName)}.`
-                }<br/>
-                <a href="${escapeHtml(unsubscribeUrl)}" style="color:#111827;text-decoration:underline;">Unsubscribe from promotional emails</a>
-              </p>`
-                  : ''
-              }
+            <td style="padding:16px 28px;background:#f8fafc;border-top:1px solid #e5e7eb;font-size:12px;line-height:1.6;color:#6b7280;">
+              Questions?
+              <a href="mailto:support@nexlogs.site" style="color:#111827;text-decoration:underline;">support@nexlogs.site</a>
+              · © ${new Date().getFullYear()} ${escapeHtml(appName)}
+              · <a href="${escapeHtml(appUrl)}" style="color:#111827;text-decoration:underline;">${escapeHtml(siteHost)}</a>
+              ${unsubscribeBlock}
             </td>
           </tr>
         </table>

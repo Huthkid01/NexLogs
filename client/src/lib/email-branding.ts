@@ -4,7 +4,9 @@ import {
   NEXLOGS_LOGO_CHRISTMAS_SRC,
 } from '@/lib/seasonal-logo';
 
-export const EMAIL_LOGO_PATH = '/images/nexlogs-logo.svg';
+/** PNG for email clients (SVG often blocked). Dec uses Christmas PNG. */
+export const EMAIL_LOGO_PATH = '/images/nexlogs-logo.png';
+export const EMAIL_LOGO_SVG_PATH = '/images/nexlogs-logo.svg';
 export const EMAIL_ICON_PATH = '/images/nexlogs-icon.svg';
 
 export function getSeasonalEmailLogoPath(now: Date = new Date()) {
@@ -23,10 +25,10 @@ export function getEmailIconUrl(appUrl = APP_URL.replace(/\/$/, '')) {
 export function buildEmailLogoHeader(
   appUrl: string,
   appName: string = APP_NAME,
-  options?: { width?: number; background?: string; padding?: string; linkUrl?: string },
+  options?: { width?: number; background?: string; padding?: string; linkUrl?: string; now?: Date },
 ) {
   const base = appUrl.replace(/\/$/, '');
-  const logoUrl = getEmailLogoUrl(base);
+  const logoUrl = getEmailLogoUrl(base, options?.now);
   const width = options?.width ?? 168;
   const background = options?.background ?? '#ffffff';
   const padding = options?.padding ?? '28px 32px 20px';
@@ -53,8 +55,10 @@ export function buildEmailHeroRow(title: string) {
 export function htmlContainsEmailLogo(html: string) {
   return (
     html.includes(EMAIL_LOGO_PATH) ||
+    html.includes(EMAIL_LOGO_SVG_PATH) ||
     html.includes(EMAIL_ICON_PATH) ||
-    html.includes(NEXLOGS_LOGO_CHRISTMAS_SRC)
+    html.includes(NEXLOGS_LOGO_CHRISTMAS_SRC) ||
+    html.includes('nexlogs-logo')
   );
 }
 

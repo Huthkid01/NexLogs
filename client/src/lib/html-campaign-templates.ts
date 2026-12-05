@@ -1,5 +1,6 @@
 import { APP_NAME, APP_URL } from '@/constants';
 import { COMMUNITY_LINKS } from '@/lib/community-promo';
+import { getEmailLogoUrl } from '@/lib/email-branding';
 
 export type HtmlCampaignTemplateCategory = 'general' | 'marketing' | 'account';
 
@@ -28,22 +29,35 @@ const whatsappCommunityUrl = COMMUNITY_LINKS.whatsapp;
 const tiktokUrl = COMMUNITY_LINKS.tiktok;
 const instagramUrl = COMMUNITY_LINKS.instagram;
 
-function buildTextLink(url: string, label: string) {
-  return `<p style="margin:20px 0 0;font-size:15px;line-height:1.7;">
-    <a href="${url}" style="color:#0f172a;text-decoration:underline;">${label}</a>
-  </p>`;
-}
-
-function buildPlainEmailHtml(options: {
+/** Professional Nexlogs company letter — seasonal logo, card, orange accent + CTA. */
+function buildCompanyLetterHtml(options: {
   title: string;
   preheader: string;
+  eyebrow?: string;
   bodyHtml: string;
   linkUrl?: string;
   linkLabel?: string;
+  /** Override date for seasonal logo (Dec = Christmas, Jan–Nov = normal). */
+  now?: Date;
 }) {
-  const textLink =
+  const logoUrl = getEmailLogoUrl(appUrl, options.now);
+  const eyebrow = options.eyebrow
+    ? `<p style="margin:0 0 8px;font-size:13px;line-height:1.5;color:#6b7280;">${options.eyebrow}</p>`
+    : '';
+  const cta =
     options.linkUrl && options.linkLabel
-      ? buildTextLink(options.linkUrl, options.linkLabel)
+      ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 8px;">
+  <tr>
+    <td style="border-radius:6px;background:#f26522;">
+      <a href="${options.linkUrl}" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:700;line-height:1.2;color:#ffffff;text-decoration:none;">
+        ${options.linkLabel}
+      </a>
+    </td>
+  </tr>
+</table>
+<p style="margin:0;font-size:13px;line-height:1.6;color:#6b7280;">
+  Or visit <a href="${options.linkUrl}" style="color:#f26522;text-decoration:underline;">${siteHost}</a>
+</p>`
       : '';
 
   return `<!DOCTYPE html>
@@ -53,37 +67,41 @@ function buildPlainEmailHtml(options: {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${options.title}</title>
 </head>
-<body style="margin:0;padding:0;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#111827;">
+<body style="margin:0;padding:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#111827;">
   <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${options.preheader}</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f8;">
     <tr>
-      <td align="center" style="padding:24px 16px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;">
+      <td align="center" style="padding:28px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e5e7eb;">
           <tr>
-            <td style="padding:0 0 14px;font-size:13px;line-height:1.6;color:#6b7280;">
-              <a href="${appUrl}" style="color:#111827;font-weight:700;text-decoration:none;">${APP_NAME}</a>
+            <td style="height:4px;line-height:4px;font-size:0;background:#f26522;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:28px 28px 12px;background:#ffffff;">
+              <a href="${appUrl}" style="text-decoration:none;">
+                <img src="${logoUrl}" alt="${APP_NAME}" width="168" style="display:block;width:168px;max-width:100%;height:auto;border:0;" />
+              </a>
             </td>
           </tr>
           <tr>
-            <td style="padding:0 0 18px;">
-              <h1 style="margin:0;font-size:24px;line-height:1.35;font-weight:700;color:#111827;">${options.title}</h1>
+            <td style="padding:8px 28px 0;">
+              ${eyebrow}
+              <h1 style="margin:0;font-size:22px;line-height:1.35;font-weight:700;color:#111827;">${options.title}</h1>
             </td>
           </tr>
           <tr>
-            <td style="padding:0;font-size:16px;line-height:1.7;color:#374151;">
+            <td style="padding:18px 28px 28px;font-size:15px;line-height:1.8;color:#374151;">
               ${options.bodyHtml}
-              ${textLink}
+              ${cta}
             </td>
           </tr>
           <tr>
-            <td style="padding:24px 0 0;border-top:1px solid #e5e7eb;">
-              <p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#6b7280;">
-                Questions? Reply to this email or contact
-                <a href="mailto:support@nexlogs.site" style="color:#111827;text-decoration:underline;">support@nexlogs.site</a>.
-              </p>
-              <p style="margin:0;font-size:12px;line-height:1.6;color:#6b7280;">
-                © ${new Date().getFullYear()} ${APP_NAME}. <a href="${appUrl}" style="color:#111827;text-decoration:underline;">${siteHost}</a>
-              </p>
+            <td style="padding:16px 28px;background:#f8fafc;border-top:1px solid #e5e7eb;font-size:12px;line-height:1.6;color:#6b7280;">
+              You are receiving this email because you have an account with ${APP_NAME}.
+              Questions?
+              <a href="mailto:support@nexlogs.site" style="color:#111827;text-decoration:underline;">support@nexlogs.site</a>
+              · © ${new Date().getFullYear()} ${APP_NAME}
+              · <a href="${appUrl}" style="color:#111827;text-decoration:underline;">${siteHost}</a>
             </td>
           </tr>
         </table>
@@ -94,14 +112,29 @@ function buildPlainEmailHtml(options: {
 </html>`;
 }
 
-function buildInboxFriendlyEmailHtml(options: {
+/** All HTML campaign letters use the professional Nexlogs company standard. */
+function buildPlainEmailHtml(options: {
   title: string;
   preheader: string;
+  eyebrow?: string;
   bodyHtml: string;
   linkUrl?: string;
   linkLabel?: string;
+  now?: Date;
 }) {
-  return buildPlainEmailHtml(options);
+  return buildCompanyLetterHtml(options);
+}
+
+function buildInboxFriendlyEmailHtml(options: {
+  title: string;
+  preheader: string;
+  eyebrow?: string;
+  bodyHtml: string;
+  linkUrl?: string;
+  linkLabel?: string;
+  now?: Date;
+}) {
+  return buildCompanyLetterHtml(options);
 }
 
 export const HTML_CAMPAIGN_TEMPLATES: HtmlCampaignTemplate[] = [
@@ -616,6 +649,47 @@ export const HTML_CAMPAIGN_TEMPLATES: HtmlCampaignTemplate[] = [
                 <strong style="color:#111827;">Team ${APP_NAME}</strong>
               </p>`,
       linkLabel: `Open your ${APP_NAME} account`,
+      linkUrl: `${appUrl}/marketplace`,
+    }),
+  },
+  {
+    id: 'marketing-december-social-logs-sale',
+    name: 'December Social Logs Sale (Dec 7–11)',
+    category: 'marketing',
+    description:
+      'Professional Nexlogs company letter for the Dec 7–11 sale — all social logs from ₦1,000. Seasonal logo + orange CTA.',
+    defaultSubject: `${APP_NAME} update — Social Logs Sale, December 7 to 11`,
+    html: buildCompanyLetterHtml({
+      title: 'Social Logs Sale',
+      eyebrow: 'A quick update for our users · December 7 – 11',
+      preheader: `${APP_NAME} Social Logs Sale runs December 7 to 11. All social logs from ₦1,000 on ${siteHost}.`,
+      bodyHtml: `
+              <p style="margin:0 0 16px;">Hello {{name}},</p>
+              <p style="margin:0 0 16px;">
+                Thank you for being part of <strong>${APP_NAME}</strong>.
+                We appreciate everyone who continues to use our platform and support us.
+              </p>
+              <p style="margin:0 0 16px;">
+                As December continues, we wanted to let you know that a special sales period
+                is coming up from <strong>December 7 to 11</strong>.
+              </p>
+              <p style="margin:0 0 16px;">
+                During this period, all social logs will be available
+                at discounted prices, with offers starting from
+                <strong style="color:#f26522;">₦1,000</strong>.
+              </p>
+              <p style="margin:0 0 16px;">
+                Instagram, Facebook, TikTok, and more — visit the marketplace to check
+                available products and current prices.
+              </p>
+              <p style="margin:0;">
+                We hope you find something useful. Thank you once again for being with us.
+              </p>
+              <p style="margin:20px 0 0;color:#4b5563;">
+                Best regards,<br/>
+                <strong style="color:#111827;">The ${APP_NAME} Team</strong>
+              </p>`,
+      linkLabel: 'Shop now',
       linkUrl: `${appUrl}/marketplace`,
     }),
   },

@@ -20,6 +20,7 @@ import {
   sendViaMarketingSmtp,
   type MarketingSmtpConfig,
 } from '../_shared/marketing-smtp.ts';
+import { prependEmailLogoIfMissing } from '../_shared/email-branding.ts';
 import {
   buildDeliverabilityHeaders,
   htmlToPlainText,
@@ -142,7 +143,8 @@ Deno.serve(async (req) => {
       '',
     );
     const appName = Deno.env.get('APP_NAME') || 'Nexlogs';
-    const htmlTemplate = validated.sanitizedHtml;
+    // Dec = Christmas logo; Jan–Nov = normal logo. Skips if HTML already has a logo.
+    const htmlTemplate = prependEmailLogoIfMissing(validated.sanitizedHtml, appUrl, appName);
     const smtp = await resolveMarketingSmtpConfig(adminClient, smtpAccountId);
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';

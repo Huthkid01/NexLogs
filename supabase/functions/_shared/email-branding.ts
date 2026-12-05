@@ -1,8 +1,19 @@
-const LOGO_FILE = 'images/nexlogs-logo.svg';
+const LOGO_FILE = 'images/nexlogs-logo.png';
+const LOGO_SVG_FILE = 'images/nexlogs-logo.svg';
+const CHRISTMAS_LOGO_FILE = 'images/nexlogs-logo-christmas.png';
 const ICON_FILE = 'images/nexlogs-icon.svg';
 
-export function getEmailLogoUrl(appUrl: string) {
-  return `${appUrl.replace(/\/$/, '')}/${LOGO_FILE}`;
+/** December only — Christmas logo; Jan–Nov uses the normal logo. */
+export function isChristmasLogoSeason(now: Date = new Date()) {
+  return now.getMonth() === 11;
+}
+
+export function getSeasonalEmailLogoPath(now: Date = new Date()) {
+  return isChristmasLogoSeason(now) ? CHRISTMAS_LOGO_FILE : LOGO_FILE;
+}
+
+export function getEmailLogoUrl(appUrl: string, now: Date = new Date()) {
+  return `${appUrl.replace(/\/$/, '')}/${getSeasonalEmailLogoPath(now)}`;
 }
 
 export function getEmailIconUrl(appUrl: string) {
@@ -12,10 +23,10 @@ export function getEmailIconUrl(appUrl: string) {
 export function buildEmailLogoHeader(
   appUrl: string,
   appName: string,
-  options?: { width?: number; background?: string; padding?: string; linkUrl?: string },
+  options?: { width?: number; background?: string; padding?: string; linkUrl?: string; now?: Date },
 ) {
   const base = appUrl.replace(/\/$/, '');
-  const logoUrl = getEmailLogoUrl(base);
+  const logoUrl = getEmailLogoUrl(base, options?.now);
   const width = options?.width ?? 168;
   const background = options?.background ?? '#ffffff';
   const padding = options?.padding ?? '28px 32px 20px';
@@ -39,15 +50,26 @@ export function buildEmailHeroRow(title: string) {
 }
 
 export function htmlContainsEmailLogo(html: string) {
-  return html.includes('nexlogs-logo.svg') || html.includes('nexlogs-icon.svg');
+  return (
+    html.includes(LOGO_FILE) ||
+    html.includes(LOGO_SVG_FILE) ||
+    html.includes(CHRISTMAS_LOGO_FILE) ||
+    html.includes(ICON_FILE) ||
+    html.includes('nexlogs-logo')
+  );
 }
 
-/** Prepends centered logo block when custom HTML does not already include it. */
-export function prependEmailLogoIfMissing(html: string, appUrl: string, appName: string) {
+/** Prepends centered seasonal logo when custom HTML does not already include it. */
+export function prependEmailLogoIfMissing(
+  html: string,
+  appUrl: string,
+  appName: string,
+  now: Date = new Date(),
+) {
   if (htmlContainsEmailLogo(html)) return html;
 
-  const logoBlock = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f8;">
-  ${buildEmailLogoHeader(appUrl, appName)}
+  const logoBlock = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;">
+  ${buildEmailLogoHeader(appUrl, appName, { now, background: '#ffffff', padding: '24px 16px 8px' })}
 </table>`;
 
   if (html.includes('<body')) {
