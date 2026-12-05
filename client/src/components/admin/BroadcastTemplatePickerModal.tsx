@@ -68,7 +68,12 @@ export function BroadcastTemplatePickerModal({
           </button>
         </div>
 
-        <div className={cn('flex gap-2 overflow-x-auto border-b px-5 py-3 sm:px-6', isDark ? 'border-[#18263b]' : 'border-slate-100')}>
+        <div
+          className={cn(
+            'flex gap-1 overflow-x-auto border-b px-5 sm:px-6',
+            isDark ? 'border-[#18263b]' : 'border-slate-200',
+          )}
+        >
           {BROADCAST_MESSAGE_TEMPLATE_CATEGORIES.map((category) => {
             const active = category.id === activeCategory;
             return (
@@ -77,12 +82,12 @@ export function BroadcastTemplatePickerModal({
                 type="button"
                 onClick={() => setActiveCategory(category.id)}
                 className={cn(
-                  'shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition',
+                  '-mb-px shrink-0 border-b-2 px-3.5 py-2.5 text-sm font-medium transition',
                   active
-                    ? 'bg-[#f26522] text-white'
+                    ? 'border-[#f26522] text-[#f26522]'
                     : isDark
-                      ? 'bg-[#06111f] text-slate-300 hover:bg-[#132038]'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
+                      ? 'border-transparent text-slate-400 hover:text-slate-200'
+                      : 'border-transparent text-slate-500 hover:text-slate-800',
                 )}
               >
                 {category.label}
