@@ -34,14 +34,15 @@ export function buildEmailLogoHeader(
   const base = appUrl.replace(/\/$/, '');
   const logoUrl = getEmailLogoUrl(base, options?.now);
   const width = options?.width ?? 168;
-  const background = options?.background ?? '#ffffff';
+  // Transparent so dark-mode inboxes don't show a white logo plate.
+  const background = options?.background ?? 'transparent';
   const padding = options?.padding ?? '28px 32px 20px';
   const linkUrl = options?.linkUrl ?? base;
 
   return `<tr>
     <td align="center" style="padding:${padding};background:${background};">
       <a href="${linkUrl}" style="text-decoration:none;">
-        <img src="${logoUrl}" alt="${appName}" width="${width}" height="${Math.round(width * 0.22)}" style="display:block;width:${width}px;max-width:100%;height:auto;border:0;margin:0 auto;" loading="eager" />
+        <img src="${logoUrl}" alt="${appName}" width="${width}" height="${Math.round(width * 0.22)}" style="display:block;width:${width}px;max-width:100%;height:auto;border:0;margin:0 auto;background:transparent;" loading="eager" />
       </a>
     </td>
   </tr>`;
@@ -74,8 +75,8 @@ export function prependEmailLogoIfMissing(
 ) {
   if (htmlContainsEmailLogo(html)) return html;
 
-  const logoBlock = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;">
-  ${buildEmailLogoHeader(appUrl, appName, { now, background: '#ffffff', padding: '24px 16px 8px' })}
+  const logoBlock = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:transparent;">
+  ${buildEmailLogoHeader(appUrl, appName, { now, background: 'transparent', padding: '24px 16px 8px' })}
 </table>`;
 
   if (html.includes('<body')) {

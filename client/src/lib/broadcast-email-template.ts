@@ -95,7 +95,7 @@ function emailLayout(options: {
             <td style="height:4px;line-height:4px;font-size:0;background:#f26522;">&nbsp;</td>
           </tr>
           <tr>
-            <td align="center" style="padding:28px 28px 12px;background:#ffffff;">
+            <td align="center" style="padding:28px 28px 12px;background:transparent;">
               <a href="${escapeHtml(appUrl)}" style="text-decoration:none;">
                 <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(appName)}" width="168" height="37" style="display:block;width:168px;max-width:100%;height:auto;border:0;" loading="eager" />
               </a>
