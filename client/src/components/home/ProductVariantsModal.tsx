@@ -329,7 +329,7 @@ export function ProductVariantsModal({ product, open, onClose }: ProductVariants
                   <div className="py-4 px-5 sm:px-6">
                     <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-relaxed uppercase">
                       {displayProduct.title}{' '}
-                      <span className="text-[#1b5e20] font-semibold normal-case">{formatProductPrice(variant.price)}</span>
+                      <span className="font-semibold normal-case text-[#1b5e20] dark:text-emerald-400">{formatProductPrice(variant.price)}</span>
                     </p>
 
                     <div className="flex items-center justify-end gap-3 mt-3">

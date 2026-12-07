@@ -30,7 +30,7 @@ export function ProductListRow({ product }: ProductListRowProps) {
                 </p>
               ) : null}
               <div className="mt-2.5 flex items-end justify-between gap-3">
-                <p className="text-sm font-medium text-[#1b5e20] leading-none">
+                <p className="text-sm font-medium leading-none text-[#1b5e20] dark:text-emerald-400">
                   Starting from {formatProductPrice(product.price)}
                 </p>
                 <button

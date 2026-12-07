@@ -32,7 +32,7 @@ export function SubscriptionCard({
         </div>
       </div>
 
-      <p className="mt-4 text-sm font-semibold text-[#1b5e20]">{formatProductPrice(product.price)}</p>
+      <p className="mt-4 text-sm font-semibold text-[#1b5e20] dark:text-emerald-400">{formatProductPrice(product.price)}</p>
       {interactive ? (
         <Link
           to={user ? purchasePath : '/login'}

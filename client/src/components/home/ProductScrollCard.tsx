@@ -29,7 +29,7 @@ export function ProductScrollCard({ product }: ProductScrollCardProps) {
           </div>
         </div>
 
-        <p className="text-[#1b5e20] text-sm font-semibold mt-4">
+        <p className="mt-4 text-sm font-semibold text-[#1b5e20] dark:text-emerald-400">
           Starting from {formatProductPrice(product.price)}
         </p>
 

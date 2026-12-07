@@ -193,7 +193,7 @@ export const MarketplaceScreen = memo(function MarketplaceScreen({ highlightProd
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-[9px] font-bold text-gray-900 dark:text-gray-100">{product.title}</p>
-                <p className="mt-0.5 text-[8px] font-medium text-[#1b5e20]">Starting from {product.price}</p>
+                <p className="mt-0.5 text-[8px] font-medium text-[#1b5e20] dark:text-emerald-400">Starting from {product.price}</p>
               </div>
               <span className="text-[8px] font-medium text-[#f26522]">View Products</span>
             </div>

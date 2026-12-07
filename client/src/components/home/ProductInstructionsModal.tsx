@@ -73,7 +73,7 @@ export function ProductInstructionsModal({
               >
                 {product.title}
               </h2>
-              <p className="mt-1 text-sm font-medium text-[#1b5e20]">
+              <p className="mt-1 text-sm font-medium text-[#1b5e20] dark:text-emerald-400">
                 {formatProductPrice(product.price)}
               </p>
             </div>
