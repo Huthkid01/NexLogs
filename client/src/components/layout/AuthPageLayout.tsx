@@ -69,10 +69,6 @@ export function AuthPageLayout({ children, title, description }: AuthPageLayoutP
 
       <section className="flex max-lg:min-h-[calc(100dvh-52px-env(safe-area-inset-top,0px))] items-center justify-center bg-[#eef2f7] px-4 py-10 sm:px-8 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:py-6 dark:bg-dm-bg">
         <div className="my-auto w-full max-w-md">
-          <div className="mb-8 flex justify-center lg:hidden">
-            <NexLogsLogo className="h-10 sm:h-11" />
-          </div>
-
           <div className="rounded-2xl border border-gray-200/80 bg-white p-7 shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:p-8 lg:p-6 dark:border-dm-border dark:bg-dm-surface">
             <div className="mb-6 text-center lg:mb-4 lg:text-left">
               <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-gray-100">
