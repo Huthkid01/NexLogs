@@ -68,6 +68,9 @@ export function BroadcastSendFlowModal({
 
   const totalRecipients = Math.max(sendCount, sendProgress.length, 1);
   const finishedCount = sendProgress.filter((item) => item.status === 'sent' || item.status === 'failed').length;
+  const deliveredCount = sendProgress.filter((item) => item.status === 'sent').length;
+  const queuedCount = sendProgress.filter((item) => item.status === 'pending').length;
+  const progressFailedCount = sendProgress.filter((item) => item.status === 'failed').length;
   const isPausing = phase === 'sending' && sendInfo?.mode === 'pausing';
   const isActivelySending = sendProgress.some((item) => item.status === 'sending');
   const progressValue = isPausing
@@ -81,6 +84,28 @@ export function BroadcastSendFlowModal({
     sendInfo && sendInfo.totalBatches > 1
       ? `Batch ${Math.min(sendInfo.batchNumber, sendInfo.totalBatches)} of ${sendInfo.totalBatches}`
       : null;
+
+  // Show activity first so the list matches the progress bar (server order ≠ contact list order).
+  const statusRank: Record<MarketingSendProgressItem['status'], number> = {
+    sending: 0,
+    sent: 1,
+    failed: 2,
+    pending: 3,
+  };
+  const orderedProgress = [...sendProgress].sort(
+    (a, b) => statusRank[a.status] - statusRank[b.status] || a.email.localeCompare(b.email),
+  );
+
+  const readableDisplayName = (item: MarketingSendProgressItem) => {
+    const name = item.displayName?.trim();
+    if (!name) return null;
+    const local = item.email.split('@')[0] || '';
+    if (name.toLowerCase() === local.toLowerCase()) return null;
+    // Hide mojibake / binary-looking profile names (e.g. "-ÐÂJØZXÍNG-").
+    if (/[ÐÂØÍÞßÆ]/.test(name) || /[\u0080-\u009F]/.test(name)) return null;
+    if ((name.match(/[^A-Za-z0-9\s.'\-]/g) || []).length >= 3) return null;
+    return name;
+  };
 
   return (
     <div className={adminModalOverlayClass(isDark, 'z-[85]')}>
@@ -143,6 +168,11 @@ export function BroadcastSendFlowModal({
                 {batchLabel ? ` · ${batchLabel}` : ''}
               </p>
               <p className={cn('mt-1 text-xs', adminMutedTextClass(isDark))}>
+                {deliveredCount} delivered
+                {progressFailedCount > 0 ? ` · ${progressFailedCount} failed` : ''}
+                {queuedCount > 0 ? ` · ${queuedCount} waiting` : ''}
+              </p>
+              <p className={cn('mt-1 text-xs', adminMutedTextClass(isDark))}>
                 {serverBacked
                   ? 'Server is sending now. A bad Wi‑Fi connection will not stop emails already handed to the backend.'
                   : 'Sending continues if you leave this tab — keep the browser window open.'}
@@ -155,6 +185,10 @@ export function BroadcastSendFlowModal({
               ) : activeItem || currentSendEmail ? (
                 <p className={cn('mt-2 truncate text-sm', adminMutedTextClass(isDark))}>
                   Sending to {activeItem?.email ?? currentSendEmail}
+                </p>
+              ) : serverBacked && queuedCount > 0 ? (
+                <p className={cn('mt-2 text-sm', adminMutedTextClass(isDark))}>
+                  Working through the list — delivered contacts move to the top as each send is confirmed.
                 </p>
               ) : null}
             </div>
@@ -179,9 +213,11 @@ export function BroadcastSendFlowModal({
               </div>
             </div>
 
-            {sendProgress.length > 0 && (
+            {orderedProgress.length > 0 && (
               <ul className="mt-5 max-h-56 space-y-2 overflow-y-auto pr-1">
-                {sendProgress.map((item) => (
+                {orderedProgress.map((item) => {
+                  const name = readableDisplayName(item);
+                  return (
                   <li
                     key={item.email}
                     className={cn(
@@ -190,6 +226,10 @@ export function BroadcastSendFlowModal({
                         ? isDark
                           ? 'border-[#f26522]/40 bg-[#0f1c30]'
                           : 'border-orange-200 bg-orange-50'
+                        : item.status === 'sent'
+                          ? isDark
+                            ? 'border-emerald-900/40 bg-emerald-950/20'
+                            : 'border-emerald-100 bg-emerald-50/60'
                         : isDark
                           ? 'border-[#22324a] bg-[#0b1628]'
                           : 'border-slate-200 bg-slate-50',
@@ -211,9 +251,9 @@ export function BroadcastSendFlowModal({
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{item.email}</p>
-                      {item.displayName && item.displayName !== item.email.split('@')[0] && (
-                        <p className={cn('truncate text-xs', adminMutedTextClass(isDark))}>{item.displayName}</p>
-                      )}
+                      {name ? (
+                        <p className={cn('truncate text-xs', adminMutedTextClass(isDark))}>{name}</p>
+                      ) : null}
                       {item.status === 'failed' && item.error && (
                         <p className="mt-1 text-xs text-red-500">{item.error}</p>
                       )}
@@ -224,11 +264,12 @@ export function BroadcastSendFlowModal({
                         <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">Delivered to mail server</p>
                       )}
                       {item.status === 'pending' && (
-                        <p className={cn('mt-1 text-xs', adminMutedTextClass(isDark))}>Queued</p>
+                        <p className={cn('mt-1 text-xs', adminMutedTextClass(isDark))}>Waiting in queue</p>
                       )}
                     </div>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
 
